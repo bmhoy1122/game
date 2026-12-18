@@ -60,7 +60,7 @@ function build(el) {
     <div class="banner" id="bn"></div>
     <section class="felt"><div class="dl"><div class="cards" id="dcards"></div><div class="tt" id="dtt"></div></div><div class="pot" id="pot"></div></section>
     <section class="card"><div class="tbl" id="tbl"></div></section>
-    <section class="card"><h2 id="mh">내 패</h2><div class="mine" id="mine"></div><div class="acts" id="acts"></div><button type="button" class="primary nxt hide" id="nx">다음 판 →</button></section>
+    <section class="card my-only"><h2 id="mh">내 패</h2><div class="mine" id="mine"></div><div class="acts" id="acts"></div><button type="button" class="primary nxt hide" id="nx">다음 판 →</button></section>
     <section class="card"><h2>지난 판</h2><div class="hist" id="hist"></div></section>`;
   built = true;
 }
@@ -69,7 +69,7 @@ const ttTxt = (v, ids) => (v.total > 21 ? '버스트 ' + v.total : ids.length ==
 function render(st, el, P) {
   if (!built) build(el);
   const $ = (id) => el.querySelector('#' + id);
-  const me = st.you, res = st.result, my = st.yourTurn, out = st.players[me].out, inHand = st.seats.includes(me);
+  const me = st.you, res = st.result, my = st.yourTurn, out = !!(st.players[me] && st.players[me].out), inHand = st.seats.includes(me);
   $('bn').className = 'banner' + (my ? ' me' : '');
   $('bn').innerHTML = res ? (res.dealerBJ ? '딜러 블랙잭!' : res.dealerBust ? '딜러 버스트 (' + res.dealerTotal + ') — 남은 사람 모두 승' : '딜러 ' + res.dealerTotal)
     : my ? '내 차례 — 히트? 스탠드?' : st.turn === null ? '정리 중' : '<span class="dots">' + P.esc(P.jo(P.name(st.turn), '이', '가')) + ' 고민 중</span>';

@@ -175,6 +175,7 @@ export function botMove(ctx) {
 }
 export const partyBlackjack = {
   setup, view, actions, options, onOut, bot: botMove, teamOptions: [0],
+  timeout: (ctx) => (playerOptions(ctx.room, ctx.idx).length ? { act: 'play', body: { k: 'stand' } } : null),     // 시간 초과 — 스탠드
   finished: (ctx) => ctx.room.g.over,
 };
 export const handle = (body, store, now) => handleParty(partyBlackjack, body, store, now);

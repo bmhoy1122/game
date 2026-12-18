@@ -88,7 +88,7 @@ function view(ctx) {
   const out = {
     stage: s.phase, turn: s.turn, yourTurn: s.phase === 'play' && s.turn === idx, winners: s.winners, reason: s.reason,
     market: g.market.slice(), deck: g.deck.length, decks: g.decks,
-    hand: g.hands[idx].slice(), herd: g.herds[idx], seats, tokens,
+    hand: (g.hands[idx] || []).slice(), herd: g.herds[idx] || 0, seats, tokens,
     bonusLeft: { 3: g.bonus[3].length, 4: g.bonus[4].length, 5: g.bonus[5].length },
     emptyPiles: emptyPiles(g), moves: g.n, last: g.last, log: g.log.slice(-10),
   };

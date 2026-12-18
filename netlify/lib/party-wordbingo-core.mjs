@@ -81,7 +81,7 @@ function view(ctx) {
     rank: done ? ranking(s.lines.map((l, i) => (ctx.active.includes(i) ? l : null))) : null,
     boards: done ? docs.map((d) => (d.ready ? d.board : null)) : null,           // 끝나면 다 공개
     shared: done ? sharedWords(docs.map((d) => (d.ready ? d.board : null))) : null,
-    suggest: s.phase === 'setup' && !me.ready ? wordsOf(s.o.topic.id) : null,   // '빈칸 채우기'용 (주제 목록은 공개 정보)
+    suggest: idx >= 0 && s.phase === 'setup' && !me.ready ? wordsOf(s.o.topic.id) : null,   // '빈칸 채우기'용 (주제 목록은 공개 정보)
   };
 }
 

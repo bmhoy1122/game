@@ -284,6 +284,8 @@ export function botMove(ctx, rnd) {
 
 export const partyHoldem = {
   setup, view, actions, options, onOut, bot: botMove, teamOptions: [0],
+  // 시간 초과 — 남의 칩을 AI 가 걸지 않는다: 체크할 수 있으면 체크, 아니면 다이
+  timeout: (ctx) => { const o = betOptions(ctx.room, ctx.idx); return o.length ? { act: 'bet', body: { k: o.some((x) => x.k === 'check') ? 'check' : 'fold' } } : null; },
   finished: (ctx) => ctx.room.g.over,
 };
 export const handle = (body, store, now) => handleParty(partyHoldem, body, store, now);

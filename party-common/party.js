@@ -15,6 +15,10 @@
  *
  * 홈(이름·인원·AI·만들기·들어가기) → 대기실(코드·사람들·AI 넣기·시작) → 게임(#game) → 끝(순위·다시 하기)
  * 폴링 1.4초(화면 숨기면 3.2초). 버튼 DOM 은 한 번만 만든다. ?name= ?code= 와 tellOpener 는 커플 게임과 같고,
+ * 관전: ?watch=1&code=1234 또는 홈의 '👀 관전하기' — 자리 없이 구경만 한다 (서버 action 'watch', 토큰 없음, 읽기 전용).
+ *   st.watch = true · st.you = -1 · yourTurn 은 늘 false. P.act 는 아무것도 보내지 않는다. body 에 .watching 이 붙고
+ *   게임 페이지에서 '내 것'(손패·내 판·행동 버튼)인 구역은 class="my-only" 로 표시해 두면 관전 중엔 숨는다. 저장(localStorage)·
+ *   탕비실 보고(tellOpener·Report)는 하지 않는다. 비밀(남의 손패·판)은 서버가 공개 전까지 안 보낸다.
  * ?bot=1&bots=N 은 AI N 명(기본 3)과 바로 시작한다. ?max=N 은 홈의 최대 인원을 N 으로 미리 고른다(탕비실 토너먼트 2명 방). 홈의 혼자 하기도 'AI 상대' 셀렉트 수만큼(없음이면 3명).
  */
 (function () {
@@ -84,6 +88,13 @@
   .chip.t0{box-shadow:inset 0 -3px 0 #e5484d} .chip.t1{box-shadow:inset 0 -3px 0 #2f6fed} .chip.t2{box-shadow:inset 0 -3px 0 #2ea44f} .chip.t3{box-shadow:inset 0 -3px 0 #e3a008}
   .tres{display:flex;flex-direction:column;gap:5px;margin:6px 0 4px} .tres .r{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;color:#fff;font-weight:800;font-size:14px}
   .tres .r .sc{margin-left:auto;font-weight:900} .tres .r small{font-weight:700;opacity:.9}
+  .watchbar{border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;background:#1c2430;color:#ffd166;text-align:center}
+  .timebar{position:relative;overflow:hidden;border-radius:12px;padding:7px 12px;font-weight:800;font-size:13px;background:#eef1f5;color:#39424e;text-align:center}
+  .timebar span{position:relative;z-index:1}
+  .timebar i{position:absolute;left:0;top:0;bottom:0;background:#cfe3ff;transition:width .25s linear}
+  .timebar.mine i{background:#ffe08a}
+  .timebar.hot{color:#c0392b}.timebar.hot i{background:#ffc9c2}
+  .watching .my-only{display:none!important}
   .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;z-index:40;box-shadow:0 10px 26px rgba(0,0,0,.3);max-width:92%}
   `;
 
@@ -95,6 +106,8 @@
       <h1>${esc(cfg.emoji || '')} ${esc(cfg.title)}</h1>
       <p class="sub" id="pt-sub">${esc(cfg.sub || '')}</p>
       <div class="top hide" id="pt-top"></div>
+      <div class="watchbar hide" id="pt-watch">👀 관전 중 — 구경만 할 수 있어요</div>
+      <div class="timebar hide" id="pt-time"><span id="pt-timetxt"></span><i id="pt-timefill"></i></div>
       <div class="err hide" id="pt-err"></div>
       <section class="card hide" id="pt-home">
         ${cfg.rules ? '<button type="button" class="big-rules" id="pt-rules1">📖 규칙 읽기 (처음이면 먼저!)</button><div style="height:10px"></div>' : ''}
@@ -102,6 +115,7 @@
         <input id="pt-name" maxlength="8" placeholder="내 이름 (선택)" autocomplete="off">
         <div class="row"><div><div class="lbl">최대 인원</div><select id="pt-max"></select></div><div><div class="lbl">AI 상대</div><select id="pt-bots"></select></div></div>
         <div class="lbl">개인전 · 팀전</div><select id="pt-teams"></select>
+        <div class="lbl">차례 시간 제한</div><select id="pt-limit"><option value="0">없음</option><option value="15">15초</option><option value="30">30초</option><option value="60">60초</option><option value="90">90초</option></select>
         <div style="height:10px"></div>
         <button type="button" class="primary" id="pt-create">새 방 만들기</button>
         <div style="height:8px"></div>
@@ -109,7 +123,7 @@
         <h2 style="margin-top:18px">코드로 들어가기</h2>
         <input id="code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
         <div style="height:8px"></div>
-        <button type="button" class="ghost" id="pt-join">들어가기</button>
+        <div class="row"><button type="button" class="ghost" id="pt-join">들어가기</button><button type="button" class="ghost" id="pt-watchbtn">👀 관전하기</button></div>
       </section>
       <section class="card hide" id="pt-lobby">
         <div class="codebox"><div class="t">방 코드 — 같이 할 사람에게 알려줘요</div><div class="n" id="pt-code"></div><div class="t" id="pt-cnt"></div></div>
@@ -147,7 +161,7 @@
     const paintSolo = () => { $('pt-solo').textContent = '🤖 혼자 하기 (AI ' + soloBots() + '명과 바로 시작)'; };
     $('pt-bots').addEventListener('change', paintSolo); paintSolo();
 
-    let S = { code: null, token: null, you: null, name: '' };
+    let S = { code: null, token: null, you: null, name: '', watch: false };
     let st = null, timer = null, busy = false, toldCode = null, toastT = null;
     const UID = window.Report ? Report.uid : null;        // 탕비실이 넘긴 메신저 계정 id (전적용, report.js)
     const gameEl = $('pt-game');
@@ -158,13 +172,14 @@
       team: (i) => (st && st.teams && st.players[i] ? st.players[i].team : null),
       TEAM_NAMES, TEAM_COLORS, TEAM_ICONS, teamTag,
       me: () => (st && st.players[S.you] ? st.players[S.you].name : S.name) || '나',
-      act: (action, extra) => act(async () => adopt(await api(action, extra))),
+      get watch() { return !!S.watch; },
+      act: (action, extra) => { if (S.watch) { toast('관전 중이에요 — 구경만 할 수 있어요'); return; } return act(async () => adopt(await api(action, extra))); },
       toast, err,
     };
     const rules = cfg.rules && window.Rules ? Rules.mount({ title: cfg.rules.title || '규칙', html: cfg.rules.html, buttons: [$('pt-rules1')], autoKey: SAVE }) : null;
 
     async function api(action, extra) {
-      const body = { action, code: S.code, token: S.token, ...(extra || {}) };
+      const body = S.watch ? { action: 'watch', code: S.code } : { action, code: S.code, token: S.token, ...(extra || {}) };
       let res;
       try { res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
       catch (e) { throw new Error('인터넷이 끊긴 것 같아요'); }
@@ -175,6 +190,7 @@
     }
     function adopt(data) {
       if (data.left) { forget(); render(); return; }
+      if (S.watch) { S.you = -1; st = data; st.you = -1; st.watch = true; st.yourTurn = false; render(); return; }   // 관전 — 저장·보고 없음
       if (data.token) S.token = data.token;
       if (data.code) S.code = data.code;
       if (typeof data.you === 'number') S.you = data.you;
@@ -186,7 +202,15 @@
       try { window.opener.postMessage({ type: 'couple-room', game: SAVE, code: S.code, you: S.you, name: S.name, bot: !!(st && st.bot && st.players.length === 2) }, '*'); } catch (e) {}
     }
     const save = () => { try { localStorage.setItem(SAVE, JSON.stringify({ code: S.code, token: S.token, name: S.name })); } catch (e) {} };
-    function forget() { try { localStorage.removeItem(SAVE); } catch (e) {} S = { code: null, token: null, you: null, name: S.name }; st = null; stopPoll(); }
+    const setUrl = (code) => { try { const u = new URL(location.href); if (code) { u.searchParams.set('watch', '1'); u.searchParams.set('code', code); } else { u.searchParams.delete('watch'); u.searchParams.delete('code'); } history.replaceState(null, '', u.pathname + u.search); } catch (e) {} };
+    /* 관전 시작 — 참가 중인 저장(localStorage)은 건드리지 않는다. 주소에 ?watch=1&code= 를 남겨 새로고침해도 이어 본다 */
+    async function startWatch(code) {
+      const prev = S;
+      S = { code, token: null, you: -1, name: S.name, watch: true };
+      try { const d = await api('watch'); setUrl(code); adopt(d); }
+      catch (e) { S = prev; throw e; }
+    }
+    function forget() { if (S.watch) { setUrl(null); S = { code: null, token: null, you: null, name: S.name, watch: false }; st = null; stopPoll(); return; } try { localStorage.removeItem(SAVE); } catch (e) {} S = { code: null, token: null, you: null, name: S.name }; st = null; stopPoll(); }
     function err(msg) { const e = $('pt-err'); e.textContent = msg; e.classList.remove('hide'); clearTimeout(err.t); err.t = setTimeout(() => e.classList.add('hide'), 3500); }
     function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2500); }
     async function act(fn) { if (busy) return; busy = true; try { await fn(); } catch (e) { err(e.message || String(e)); } finally { busy = false; } }
@@ -196,13 +220,35 @@
       stopPoll();
       if (!S.code) return;
       timer = setTimeout(async () => {
-        const tok = S.token;
-        try { const d = await api('state'); if (S.token === tok) adopt(d); } catch (e) {}
+        const tok = S.token, cd = S.code, w = S.watch;
+        try { const d = await api('state'); if (S.token === tok && S.code === cd && S.watch === w) adopt(d); } catch (e) {}
         poll();
       }, document.visibilityState === 'visible' ? POLL_MS : POLL_SLOW_MS);
     }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.code) act(async () => adopt(await api('state'))); });
 
+    /* 차례 시간 제한 — 서버가 준 남은 시간(timeLeft)을 받은 순간부터 화면에서 줄인다. 0 이 되면 서버가 대신 둔다 */
+    let tEnd = 0, tTick = null, lastAuto = 0;
+    function paintTime() {
+      const bar = $('pt-time');
+      const on = !!(st && st.limit && st.phase === 'play' && st.stage !== 'done' && Number.isInteger(st.turn) && tEnd);
+      bar.classList.toggle('hide', !on);
+      if (!on) { clearInterval(tTick); tTick = null; return; }
+      const left = Math.max(0, tEnd - Date.now()), sec = Math.ceil(left / 1000);
+      const mine = st.turn === S.you;
+      $('pt-timetxt').textContent = '⏱ ' + (mine ? '내 차례' : P.name(st.turn) + ' 차례') + ' · ' + (left ? sec + '초' : '시간 초과 — AI가 대신 둬요');
+      $('pt-timefill').style.width = Math.min(100, left / (st.limit * 10)) + '%';
+      bar.classList.toggle('hot', left <= 5000); bar.classList.toggle('mine', mine);
+      if (!tTick) tTick = setInterval(paintTime, 250);
+    }
+    function syncTime() {
+      tEnd = st && typeof st.timeLeft === 'number' ? Date.now() + st.timeLeft : 0;
+      if (st && st.auto && st.auto.at !== lastAuto) {
+        if (lastAuto !== -1 && Date.now() - st.auto.at < 8000) toast('⏰ 시간 초과 — ' + jo(P.name(st.auto.seat), '은', '는') + ' AI가 대신 뒀어요');
+        lastAuto = st.auto.at;
+      }
+      paintTime();
+    }
     function show(id) {
       ['pt-home', 'pt-lobby', 'pt-game', 'pt-result'].forEach((s) => $(s).classList.toggle('hide', s !== id));
       $('pt-top').classList.toggle('hide', id === 'pt-home');
@@ -210,19 +256,22 @@
     function renderTop() {
       const top = $('pt-top');
       top.innerHTML = st.players.map((p, i) => `<span class="chip${p.me ? ' me' : ''}${st.turn === i && st.stage === 'play' ? ' turn' : ''}${p.out ? ' out' : ''}${st.teams ? ' t' + p.team : ''}"><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>${esc(p.name || '플레이어' + (i + 1))}${i === st.host ? ' 👑' : ''}</span>`).join('')
-        + (cfg.rules ? '<button type="button" class="small-rules" id="pt-rules2">📖</button>' : '') + '<button type="button" class="leave" id="pt-leave">' + (st.phase === 'lobby' ? '나가기' : '기권하고 나가기') + '</button>';
+        + (cfg.rules ? '<button type="button" class="small-rules" id="pt-rules2">📖</button>' : '') + '<button type="button" class="leave" id="pt-leave">' + (S.watch ? '관전 그만하기' : st.phase === 'lobby' ? '나가기' : '기권하고 나가기') + '</button>';
       if (cfg.rules && rules) $('pt-rules2').onclick = rules.open;
       $('pt-leave').onclick = leave;
     }
     function render() {
       $('pt-err').classList.add('hide');
+      document.body.classList.toggle('watching', !!S.watch);
+      $('pt-watch').classList.toggle('hide', !(S.watch && st));
+      syncTime();
       if (!st) { show('pt-home'); $('pt-sub').textContent = cfg.sub || ''; return; }
       renderTop();
       if (st.phase === 'lobby') {
         show('pt-lobby');
         $('pt-sub').textContent = '방 ' + st.code + ' · 사람을 모으는 중';
         $('pt-code').textContent = st.code;
-        $('pt-cnt').textContent = st.players.length + ' / ' + st.max + '명' + (st.players.length < 2 ? ' · 두 명은 있어야 시작해요' : '');
+        $('pt-cnt').textContent = st.players.length + ' / ' + st.max + '명' + (st.players.length < 2 ? ' · 두 명은 있어야 시작해요' : '') + (st.limit ? ' · ⏱ 차례마다 ' + st.limit + '초' : '');
         const host = st.host === S.you;
         const canTeam = TEAM_OPTS.length > 1 || TEAM_OPTS[0] > 0;
         $('pt-teambox').classList.toggle('hide', !(canTeam && (host || st.teams)));
@@ -237,7 +286,7 @@
         if (host && st.teams) $('pt-plist').querySelectorAll('.pl').forEach((el) => { el.onclick = () => { const i = +el.dataset.i; P.act('setteam', { seat: i, team: (st.players[i].team + 1) % st.teams }); }; });
         $('pt-hostrow').classList.toggle('hide', !host); $('pt-start').classList.toggle('hide', !host);
         $('pt-start').disabled = st.players.length < 2;
-        $('pt-wait').textContent = host ? '' : jo(P.name(st.host), '이', '가') + ' 시작하면 바로 열려요 (이 화면을 켜두세요)';
+        $('pt-wait').textContent = host ? '' : S.watch ? '아직 사람을 모으는 중이에요 — ' + jo(P.name(st.host), '이', '가') + ' 시작하면 바로 보여요' : jo(P.name(st.host), '이', '가') + ' 시작하면 바로 열려요 (이 화면을 켜두세요)';
         poll(); return;
       }
       if (st.stage === 'done') {
@@ -258,7 +307,8 @@
         }
         $('pt-rank').innerHTML = (st.rank || []).map((r) => `<div class="r"><b>${r.rank}등</b><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${COLORS[r.i % COLORS.length]}"></span>${esc(P.name(r.i))}${r.i === S.you ? ' (나)' : ''}${st.teams ? ' ' + teamTag(st.players[r.i].team) : ''}<span class="sc">${r.s}${esc(cfg.scoreUnit || '')}</span></div>`).join('');
         $('pt-final').innerHTML = cfg.final ? cfg.final(st, P) : '';
-        $('pt-again').classList.toggle('hide', st.players[S.you] && st.players[S.you].out);
+        $('pt-again').classList.toggle('hide', !!(S.watch || (st.players[S.you] && st.players[S.you].out)));
+        $('pt-home2').textContent = S.watch ? '관전 그만하기' : '홈으로';
         poll(); return;
       }
       show('pt-game');
@@ -269,15 +319,28 @@
 
     /* 버튼 */
     const nameNow = () => { S.name = $('pt-name').value.trim(); return S.name; };
-    $('pt-create').onclick = () => act(async () => { nameNow(); adopt(await api('create', { name: S.name, uid: UID, max: +$('pt-max').value, bots: +$('pt-bots').value, teams: +$('pt-teams').value, ...(cfg.options ? cfg.options() : {}) })); });
-    $('pt-solo').onclick = () => act(async () => { nameNow(); const bots = soloBots(); adopt(await api('create', { name: S.name, uid: UID, max: Math.max(bots + 1, +$('pt-max').value), bot: true, bots, teams: +$('pt-teams').value, ...(cfg.options ? cfg.options() : {}) })); });
-    $('pt-join').onclick = () => act(async () => { const c = $('code').value.trim(); if (!/^\d{4}$/.test(c)) throw new Error('네 자리 숫자를 넣어주세요'); nameNow(); S.code = c; adopt(await api('join', { code: c, name: S.name, uid: UID })); });
+    $('pt-limit').addEventListener('change', () => { try { localStorage.setItem('party:limit', $('pt-limit').value); } catch (e) {} });
+    $('pt-create').onclick = () => act(async () => { nameNow(); adopt(await api('create', { name: S.name, uid: UID, max: +$('pt-max').value, limit: +$('pt-limit').value, bots: +$('pt-bots').value, teams: +$('pt-teams').value, ...(cfg.options ? cfg.options() : {}) })); });
+    $('pt-solo').onclick = () => act(async () => { nameNow(); const bots = soloBots(); adopt(await api('create', { name: S.name, uid: UID, max: Math.max(bots + 1, +$('pt-max').value), bot: true, bots, limit: +$('pt-limit').value, teams: +$('pt-teams').value, ...(cfg.options ? cfg.options() : {}) })); });
+    $('pt-join').onclick = () => act(async () => {
+      const c = $('code').value.trim(); if (!/^\d{4}$/.test(c)) throw new Error('네 자리 숫자를 넣어주세요'); nameNow(); S.code = c;
+      let d;
+      try { d = await api('join', { code: c, name: S.name, uid: UID }); }
+      catch (e) {                                                   // 이미 시작했거나 자리가 찼으면 관전을 권한다
+        S.code = null;
+        if (/이미 시작|다 찼/.test(e.message || '') && confirm(e.message + '. 대신 관전할까요?')) { await startWatch(c); return; }
+        throw e;
+      }
+      adopt(d);
+    });
+    $('pt-watchbtn').onclick = () => act(async () => { const c = $('code').value.trim(); if (!/^\d{4}$/.test(c)) throw new Error('관전할 방의 네 자리 코드를 넣어주세요'); nameNow(); await startWatch(c); });
     ['pt-name', 'code'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $(id === 'code' ? 'pt-join' : 'pt-create').click(); }));
     $('pt-addbot').onclick = () => P.act('addbot'); $('pt-rmbot').onclick = () => P.act('removebot'); $('pt-start').onclick = () => P.act('start');
     $('pt-again').onclick = () => P.act('restart', { round: st.round });
     $('pt-home2').onclick = () => { forget(); render(); };
     function leave() {
       if (!st) return;
+      if (S.watch) { forget(); render(); return; }
       if (st.phase === 'lobby') { if (st.host === S.you) { if (!confirm('방장이 나가면 이 방은 그대로 남아요(12시간 뒤 사라짐). 나갈까요?')) return; forget(); render(); return; } act(async () => adopt(await api('leave'))); return; }
       if (st.stage === 'done' || (st.players[S.you] && st.players[S.you].out)) { forget(); render(); return; }
       if (!confirm('기권하고 나갈까요? 남은 사람들끼리 계속 해요')) return;
@@ -288,10 +351,14 @@
     (async function boot() {
       show('pt-home');
       const q = new URLSearchParams(location.search);
+      const urlWatch = q.get('watch') === '1';
       const urlCode = q.get('code'), urlName = (q.get('name') || '').trim().slice(0, 8), urlBot = q.get('bot') === '1';
       const urlBots = Math.max(1, Math.min(CAP - 1, parseInt(q.get('bots'), 10) || 3));          // ?bot=1&bots=N — 탕비실에서 AI 수를 골라 옴 (기본 3)
       const urlMax = parseInt(q.get('max'), 10);                                                  // ?max=N — 탕비실 토너먼트가 2명 방으로 열 때 (최대 인원 프리필)
       if (urlMax >= 2 && urlMax <= CAP) $('pt-max').value = String(urlMax);
+      const urlLimit = parseInt(q.get('limit'), 10);                                              // ?limit=N — 차례 시간 제한(초) 프리필
+      if ([15, 30, 60, 90].includes(urlLimit)) $('pt-limit').value = String(urlLimit);
+      else { try { const lv = localStorage.getItem('party:limit'); if (lv && [15, 30, 60, 90].includes(+lv)) $('pt-limit').value = lv; } catch (e) {} }
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) {}
       if (saved && saved.name) { S.name = saved.name; $('pt-name').value = saved.name; }
@@ -299,6 +366,10 @@
       if (saved && saved.code && saved.token && (!urlCode || urlCode === saved.code) && !urlBot) {
         S.code = saved.code; S.token = saved.token;
         try { adopt(await api('state')); return; } catch (e) { forget(); }
+      }
+      if (urlWatch && urlCode && /^\d{4}$/.test(urlCode)) {             // 관전 링크 — 내가 그 방 참가자면 위에서 이미 참가자로 돌아갔다
+        $('code').value = urlCode;
+        try { await startWatch(urlCode); return; } catch (e) { setUrl(null); render(); err(e.message || String(e)); return; }
       }
       if (urlBot) { history.replaceState(null, '', location.pathname); $('pt-bots').value = String(urlBots); paintSolo(); render(); $('pt-solo').click(); return; }
       if (urlCode && /^\d{4}$/.test(urlCode)) { $('code').value = urlCode; $('pt-sub').textContent = '초대받은 방 ' + urlCode + ' · 이름을 넣고 들어가요'; }

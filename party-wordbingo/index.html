@@ -214,7 +214,7 @@ function build(el, P) {
       <div class="topicbar" id="wtopic2"></div>
       <div class="lastw"><div class="w none" id="wlast">아직 없어요</div><div class="t" id="wlastt">마지막으로 부른 단어</div></div>
     </section>
-    <section class="card" id="wpl2"><div id="wboard" class="wb"></div></section>
+    <section class="card my-only" id="wpl2"><div id="wboard" class="wb"></div></section>
     <section class="card" id="wpl3"><h2>줄 수</h2><div class="mini" id="wmini"></div></section>
     <section class="card" id="wpl4"><h2>부른 단어</h2><div class="wlog" id="wlog"></div></section>`;
   pBoard = boardView(el.querySelector('#wboard'), (i) => P.act('call', { i }));
@@ -288,6 +288,13 @@ function render(st, el, P) {
   const teamIc = (i) => (st.teams && teamOf(i) !== null ? P.TEAM_ICONS[teamOf(i)] + ' ' : '');
   const bn = $('wbn');
 
+  if (setup && st.watch) {                       // 관전 — 단어 쓰는 칸은 안 보이고 누가 쓰는 중인지만
+    $('wsu').classList.add('hide');
+    const waiting = st.players.map((p, i) => ({ p, i })).filter(({ p, i }) => !p.out && !st.readyAll[i]).map(({ i }) => P.name(i));
+    bn.className = 'banner';
+    bn.innerHTML = P.esc(st.topic.icon + ' ' + st.topic.label) + ' · ' + st.size + '×' + st.size + ' — <span class="dots">단어 쓰는 중: ' + P.esc(waiting.join(', ')) + '</span>';
+    return;
+  }
   if (setup) {
     $('wtopic1').innerHTML = topicBar(st, P);
     const key = st.code + ':' + st.round;

@@ -51,11 +51,11 @@ let built = false, sel = null, lastTurn = -1;
 function build(el) {
   el.innerHTML = `
     <div class="banner" id="bn"></div>
-    <section class="card"><h2 id="lh">내 탐험로</h2><div class="lines" id="lines"></div></section>
-    <section class="card"><h2 id="hh">내 손패</h2><div class="hand" id="hand"></div>
+    <section class="card my-only"><h2 id="lh">내 탐험로</h2><div class="lines" id="lines"></div></section>
+    <section class="card my-only"><h2 id="hh">내 손패</h2><div class="hand" id="hand"></div>
       <div class="row" id="playrow" style="margin-top:8px"><button type="button" class="primary" id="b-line">탐험로에 놓기</button><button type="button" id="b-discard">버리기</button></div></section>
     <section class="card"><h2 id="ph">버림 더미 · 덱</h2><div class="piles" id="piles"></div></section>
-    <section class="card"><h2>다른 사람들</h2><div class="others" id="others"></div></section>
+    <section class="card"><h2 id="oh">다른 사람들</h2><div class="others" id="others"></div></section>
     <section class="card"><h2>기록</h2><div class="log" id="log"></div></section>`;
   built = true;
 }
@@ -63,7 +63,7 @@ function render(st, el, P) {
   if (!built) build(el);
   const $ = (id) => el.querySelector('#' + id);
   if (st.turnNo !== lastTurn) { lastTurn = st.turnNo; sel = null; }
-  const my = st.yourTurn, me = st.you, mine = st.lines[me];
+  const my = st.yourTurn, me = st.you, mine = st.lines[me] || [];   // 관전(me -1)이면 빈 줄
   const canLine = new Set(st.canLine);
   $('bn').className = 'banner' + (my ? ' me' : '');
   $('bn').innerHTML = !my ? '<span class="dots">' + P.esc(P.jo(P.name(st.turn), '이', '가')) + ' 하는 중</span>' : st.step === 'play' ? '내 차례 ① 손패 한 장을 놓거나 버려요' : '내 차례 ② 덱이나 버림 더미에서 한 장 가져와요';
@@ -82,6 +82,7 @@ function render(st, el, P) {
   $('piles').innerHTML = st.piles.map((top, c) => `<div class="pile l${c}${drawing && top !== null && st.blocked !== c ? ' can' : ''}${st.blocked === c ? ' blocked' : ''}" data-c="${c}">${CE[c]}<br>${top === null ? '－' : `<div class="cc c${c}" style="margin:2px auto">${lbl(top)}</div>`}<small>${st.pileCount[c]}장</small></div>`).join('')
     + `<div class="pile${drawing ? ' can' : ''}" data-c="deck" style="background:#1b3a2e;color:#fff">🂠<br>덱<br><small>${st.deck}장</small></div>`;
   el.querySelectorAll('.pile').forEach((d) => { d.onclick = () => { if (!drawing) return; const c = d.dataset.c; if (c === 'deck') P.act('draw', { from: 'deck' }); else if (st.piles[+c] !== null && st.blocked !== +c) P.act('draw', { from: +c }); }; });
+  $('oh').textContent = st.watch ? '탐험로 (맨 위 카드 · 장수)' : '다른 사람들';
   $('others').innerHTML = st.players.map((p, i) => i === me ? '' : `<div class="ot"><span style="width:8px;height:8px;border-radius:50%;background:${P.color(i)}"></span>${P.esc(p.name)}${p.out ? '(나감)' : ''} <small>${st.handCounts[i]}장</small><div class="m">${st.lines[i].map((l, c) => `<span class="l${c}" title="${CN[c]}">${l.length ? lbl(l[l.length - 1]) + '·' + l.length : ''}</span>`).join('')}</div><b>${st.scores[i] == null ? '-' : st.scores[i] + '점'}</b></div>`).join('');
   $('log').innerHTML = st.log.slice().reverse().map((e) => `<b>${P.esc(P.name(e.by))}</b> ${e.t === 'line' ? CN[col(e.card)] + '에 ' + lbl(e.card) + ' 놓음' : e.t === 'discard' ? CN[col(e.card)] + ' ' + lbl(e.card) + ' 버림' : e.from === 'deck' ? '덱에서 가져감' : CN[e.from] + ' 더미에서 ' + lbl(e.card) + ' 가져감'}`).join('<br>');
 }
