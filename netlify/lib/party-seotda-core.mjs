@@ -224,6 +224,8 @@ export function botMove(ctx, rnd) {
 
 export const partySeotda = {
   setup, view, actions, options, onOut, bot: botMove, teamOptions: [0],
+  // 시간 초과 — 남의 칩을 AI 가 걸지 않는다: 체크할 수 있으면 체크, 아니면 다이
+  timeout: (ctx) => { const cur = ctx.room.g.cur; if (!cur || cur.stage !== 'bet' || nextTurn(cur) !== ctx.idx) return null; return { act: 'bet', body: { k: betOptions(ctx.room, ctx.idx).some((x) => x.k === 'check') ? 'check' : 'fold' } }; },
   finished: (ctx) => ctx.room.g.over,
 };
 export const handle = (body, store, now) => handleParty(partySeotda, body, store, now);

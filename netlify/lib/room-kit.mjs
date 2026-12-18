@@ -27,6 +27,13 @@ export const ROOM_TTL = 12 * 60 * 60 * 1000;
  * 폴링 중 쓰기가 생겨도 묻힐 상대가 없다. */
 export const BOT_NAME = '🤖 AI';
 export const BOT_DELAY = 900;
+/* 관전 — action 'watch' 는 자리 없이 읽기만 한다(아무것도 쓰지 않는다). 화면은 0번 자리에서 본 모습이되
+ * ctx.watch 가 켜져 있어 각 게임의 view 가 비밀(숫자야구 숫자, 아직 공개 안 된 답·손)을 빼고 내보낸다.
+ * 차례 시간 제한 — 방 만들 때 limit(초). 차례제 단계(phase 'play' 이고 turn 이 자리 번호)에서 그 시간이 지나면
+ * 누구의 요청이든 처리하기 전에 그 사람 대신 game.bot 이 한 수 둔다. rnd 는 seeded 라 둘이 동시에 처리해도 같은 수.
+ * 동시에 누르는 단계(선 정하기 · 숫자 정하기 · 이심전심)는 제한이 없다. 0 이면 예전 그대로. */
+export const LIMITS = [0, 15, 30, 60, 90];
+const LIMIT_GRACE = 700, AUTO_NEXT = 1500;
 export const isBotRoom = (room) => !!(room && room.players && room.players[1] && room.players[1].bot);
 
 /* 문자열 → 0~1 난수 생성기 (FNV-1a 로 씨앗을 만들고 mulberry32 로 돌린다) */
@@ -77,13 +84,37 @@ export async function handleRoom(game, body, store, now = Date.now()) {
   function view(ctx) {
     const o = ctx.room.players[1 - ctx.idx];
     const me = ctx.room.players[ctx.idx];
-    return {
+    const gv = game.view(ctx);
+    const out = {
       code: ctx.room.code, round: ctx.room.round, created: ctx.room.created, you: ctx.idx, bot: isBotRoom(ctx.room),
       name: me ? me.name : '',
       uids: ctx.room.players.map((p) => (p && p.uid) || null),     // 전적(탕비실)용 — 메신저 계정 id
       opponent: o ? { joined: true, name: o.name } : { joined: false, name: '' },
-      ...game.view(ctx),
+      limit: ctx.room.limit || 0, auto: ctx.room.auto || null,
+      ...gv,
     };
+    if (ctx.room.limit && gv.phase === 'play' && Number.isInteger(gv.turn)) out.timeLeft = Math.max(0, turnBase(ctx.room, ctx.docs) + waitMs(ctx.room, gv.turn) - now);
+    if (ctx.watch) { out.watch = true; out.yourTurn = false; }
+    return out;
+  }
+  const turnBase = (room, docs) => Math.max(room.lastAt || 0, ...docs.map((d) => (d && d.at) || 0));
+  const waitMs = (room, seat) => (room.auto && room.auto.seat === seat && room.auto.at === room.lastAt ? AUTO_NEXT : room.limit * 1000);
+  async function timeUp(room) {
+    if (!room.limit || !room.players[0] || !room.players[1]) return;
+    const c0 = await load(room, 0);
+    if (game.finished(c0)) return;
+    const gv = game.view(c0), turn = gv.turn;
+    if (gv.phase !== 'play' || !Number.isInteger(turn) || !room.players[turn] || room.players[turn].bot) return;
+    const base = turnBase(room, c0.docs);
+    if (now - base < waitMs(room, turn) + LIMIT_GRACE) return;
+    const c = turn === 0 ? c0 : await load(room, turn);
+    const mv = game.bot ? game.bot(c, seeded(`${room.code}:${room.round}:t:${base}`)) : null;
+    if (!mv || !game.actions[mv.act]) return;
+    c.body = mv.body || {};
+    if (game.actions[mv.act](c)) return;
+    room.lastAt = now; room.auto = { seat: turn, at: now, n: ((room.auto && room.auto.n) || 0) + 1 };
+    if (c.touchMe) { c.me.at = now; await store.set(playerKey(room.code, turn), c.me); }
+    await store.set(roomKey(room.code), room);
   }
   const ok = (ctx, extra) => ({ status: 200, body: { ...(extra || {}), ...view(ctx) } });
 
@@ -113,6 +144,7 @@ export async function handleRoom(game, body, store, now = Date.now()) {
     const token = crypto.randomUUID();
     const room = { code, created: now, round: 1, players: [{ token, name: cleanName(body.name), uid: cleanUid(body.uid) }, null] };
     room.opts = game.options ? game.options(body || {}) : {};
+    if (LIMITS.includes(Number(body.limit)) && Number(body.limit)) room.limit = Number(body.limit);
     if (body.bot && game.bot) { room.players[1] = { token: null, name: BOT_NAME, bot: true }; room.lastAt = now; }
     game.setup(room);
     await store.set(roomKey(code), room);
@@ -129,6 +161,7 @@ export async function handleRoom(game, body, store, now = Date.now()) {
     if (room.players[1]) return bad('이미 두 명이 들어와 있어요', 409);
     const token = crypto.randomUUID();
     room.players[1] = { token, name: cleanName(body.name), uid: cleanUid(body.uid) };
+    if (room.limit) room.lastAt = now;
     await store.set(roomKey(code), room);
     return ok(await load(room, 1), { token });
   }
@@ -136,9 +169,16 @@ export async function handleRoom(game, body, store, now = Date.now()) {
   // 아래부터는 방 + 내가 누구인지가 필요하다
   const code = String((body && body.code) || '').trim();
   const room = await store.get(roomKey(code));
+  if (act === 'watch') {
+    if (!game.watch) return bad('이 게임은 관전할 수 없어요', 400);      // view 가 ctx.watch 를 보고 비밀을 빼는 게임만 (오목·숫자야구·이심전심)
+    if (!alive(room, now)) return bad('그런 방이 없어요. 코드를 다시 확인해주세요', 404);
+    const w = await load(room, 0); w.watch = true;
+    return ok(w);
+  }
   if (!alive(room, now)) return bad('방이 사라졌어요. 다시 만들어주세요', 404);
   const idx = room.players.findIndex((p) => p && body.token && p.token === body.token);
   if (idx < 0) return bad('이 방의 참가자가 아니에요', 403);
+  await timeUp(room);                               // 시간 제한 — 차례를 넘긴 사람 대신 한 수
   await botTurn(room);                              // 봇 방이면 봇이 먼저 (지난 폴링 뒤 할 일)
   const ctx = await load(room, idx);
 
@@ -150,7 +190,8 @@ export async function handleRoom(game, body, store, now = Date.now()) {
     if (!game.finished(ctx)) return bad('아직 끝나지 않았어요');
     room.round++;
     game.setup(room);                              // seeded — 동시에 눌러도 같은 판이 된다
-    if (isBotRoom(room)) room.lastAt = now;
+    if (isBotRoom(room) || room.limit) room.lastAt = now;
+    delete room.auto;
     await store.set(roomKey(code), room);
     return ok(await load(room, idx));
   }
@@ -160,6 +201,7 @@ export async function handleRoom(game, body, store, now = Date.now()) {
   const err = fn(ctx);
   if (err) return bad(err.error, err.status || 400);
   if (isBotRoom(room)) { room.lastAt = now; ctx.touchRoom = true; }   // 봇은 이 시각부터 BOT_DELAY 뒤에 움직인다
+  if (room.limit) { if (ctx.touchRoom) room.lastAt = now; if (ctx.touchMe) ctx.me.at = now; }
   if (ctx.touchMe) await store.set(playerKey(code, idx), ctx.me);
   if (ctx.touchRoom) await store.set(roomKey(code), room);
   return ok(ctx);

@@ -78,7 +78,7 @@ function build(el) {
     <div class="banner" id="bn"></div>
     <section class="felt"><div class="pot" id="pot"></div><div class="board" id="board"></div></section>
     <section class="card"><div class="tbl" id="tbl"></div></section>
-    <section class="card"><h2 id="mh">내 패</h2><div class="mine" id="mine"></div><div class="acts" id="acts"></div><button type="button" class="primary nxt hide" id="nx">다음 판 →</button></section>
+    <section class="card my-only"><h2 id="mh">내 패</h2><div class="mine" id="mine"></div><div class="acts" id="acts"></div><button type="button" class="primary nxt hide" id="nx">다음 판 →</button></section>
     <section class="card"><h2>지난 판</h2><div class="hist" id="hist"></div></section>`;
   built = true;
   document.getElementById('jkb').onclick = () => document.getElementById('jk').classList.toggle('open');
@@ -86,7 +86,7 @@ function build(el) {
 function render(st, el, P) {
   if (!built) build(el);
   const $ = (id) => el.querySelector('#' + id);
-  const me = st.you, res = st.result, my = st.yourTurn, out = st.players[me].out;
+  const me = st.you, res = st.result, my = st.yourTurn, out = !!(st.players[me] && st.players[me].out);
   const bestSet = new Set(st.myEval && st.myEval.best ? st.myEval.best : []);
   $('bn').className = 'banner' + (my ? ' me' : '');
   $('bn').innerHTML = res ? (res.byFold ? P.esc(P.name(res.winners[0])) + ' 빼고 모두 다이 — 판돈 ' + res.pot : res.winners.map((w) => P.esc(P.name(w)) + ' (' + P.esc(res.evals[w].name) + ')').join(' · ') + ' 승')

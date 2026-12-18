@@ -249,7 +249,7 @@ function view(ctx) {
   const scores = g.caps.map((c) => scoreOf(c));
   return {
     stage: done ? 'done' : 'play', turn: s.turn, yourTurn: s.phase === 'play' && s.turn === idx, step: s.step,
-    hand: g.hands[idx], handCounts: g.hands.map((h) => h.length), floor: g.floor, deck: g.deck.length,
+    hand: g.hands[idx] || [], handCounts: g.hands.map((h) => h.length), floor: g.floor, deck: g.deck.length,
     caps: g.caps, scores: scores.map((x) => x.score), details: scores.map((x) => x.detail), go: g.go, shake: g.shake, ppuk: g.ppuk,
     threshold: threshold(g.np), lastGo: g.lastGo, turnNo: g.turnNo, log: g.log.slice(-14),
     result: done ? result : null,

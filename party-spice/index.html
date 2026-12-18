@@ -54,7 +54,7 @@ function build(el) {
   el.innerHTML = `
     <div class="banner" id="bn"></div>
     <section class="card"><h2>시장 <small id="deck"></small></h2><div class="cards" id="market"></div></section>
-    <section class="card"><h2 id="handh">내 손패</h2><div class="cards" id="hand"></div>
+    <section class="card my-only"><h2 id="handh">내 손패</h2><div class="cards" id="hand"></div>
       <div class="row" style="margin-top:8px;font-size:13px;font-weight:700"><span id="herd"></span><span id="camelsel" class="hide">교환에 쓸 낙타: <button type="button" id="cminus" style="padding:4px 10px">－</button> <b id="cn">0</b> <button type="button" id="cplus" style="padding:4px 10px">＋</button></span></div>
       <div class="acts" style="margin-top:8px"><button type="button" id="a-take"><i>👉</i>가져오기</button><button type="button" id="a-camels"><i>🐪</i>낙타 전부</button><button type="button" id="a-trade"><i>🔁</i>교환</button><button type="button" id="a-sell"><i>💰</i>팔기</button></div>
       <div class="sellrow hide" id="sellrow"><select id="selltype"></select><select id="selln"></select><button type="button" class="primary" id="b-sell" style="width:auto">팔기</button></div>

@@ -71,7 +71,7 @@ function view(ctx) {
     pick: pickView(ctx),
     digits: DIGITS,
     maxGuesses: MAX_GUESSES,
-    mySecret: me.secret || null,
+    mySecret: ctx.watch && st.phase !== 'done' ? null : me.secret || null,      // 관전 화면엔 끝날 때까지 안 보낸다
     ready: !!me.secret,
     opponentReady: !!other.secret,
     first: st.phase === 'wait' || st.phase === 'pick' ? null : firstOf(ctx),
@@ -135,7 +135,7 @@ export function botMove(ctx, rnd = Math.random) {
 }
 
 export const baseball = {
-  setup, view, actions, bot: botMove,
+  setup, view, actions, bot: botMove, watch: true,
   options: (body) => ({ pick: pickKind(body.pick) }),
   finished: (ctx) => statusOf(ctx).phase === 'done',
 };

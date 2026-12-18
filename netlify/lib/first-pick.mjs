@@ -117,7 +117,8 @@ export function pickView(ctx) {
       : { me: meAt(o), them: themAt(o), r: idx === 0 ? o.r : -o.r, attacker: o.attacker, before: o.before })),
     open: r.open ? { me: idx === 0 ? r.open.pa : r.open.pb, them: idx === 0 ? r.open.pb : r.open.pa } : null,
     // 이번 단계 — 내 손은 나한테만, 상대는 냈는지만
-    mineNow: mine.length > step ? mine[step] : null,
+    mineNow: ctx.watch ? null : mine.length > step ? mine[step] : null,
+    mineIn: mine.length > step,
     theirsIn: theirs.length > step,
   };
 }
