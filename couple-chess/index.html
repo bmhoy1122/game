@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f2a3a">
+<title>체스</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    color:#2b3445;background:#1f2a3a}
+  body{background:radial-gradient(130% 80% at 50% 0%,#dfe9f7 0%,#9fb4d2 34%,#4f6688 70%,#1f2a3a 100%);
+    background-attachment:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    display:flex;justify-content:center;
+    --pk-accent:#3565b0;--pk-soft:#eef3fa;--pk-ink:#2c3f60;--pk-mute:#6f809b;--pk-line:#d5deeb}
+  #app{width:100%;max-width:520px;padding:18px 12px 28px;display:flex;flex-direction:column;gap:12px}
+
+  h1{margin:4px 0 0;font-size:27px;letter-spacing:-.5px;color:#fff;text-align:center;
+    text-shadow:0 2px 10px rgba(15,25,45,.45)}
+  .sub{margin:0;text-align:center;color:#ffffffd6;font-size:13px;font-weight:600}
+  .leave{display:block;margin:6px auto 0;width:auto;background:none;color:#fff;opacity:.85;font-size:13px;font-weight:700;padding:6px 12px;text-decoration:underline}
+
+  .card{background:rgba(255,255,255,.95);border-radius:20px;padding:16px;
+    box-shadow:0 10px 30px rgba(15,25,45,.28)}
+  .card h2{margin:0 0 10px;font-size:15px;color:#2c3f60}
+
+  button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;
+    touch-action:manipulation;transition:transform .06s,filter .15s}
+  button:active:not(:disabled){transform:scale(.97)}
+  button:disabled{opacity:.4;cursor:default}
+  .primary{background:linear-gradient(135deg,#4a7fd0,#2f5aa3);color:#fff;width:100%;font-size:17px;
+    box-shadow:0 6px 16px rgba(47,90,163,.35)}
+  .ghost{background:#e9eff8;color:#2c3f60;width:100%}
+  .rulesbig{background:#fff6dc;color:#7a5a12;width:100%;box-shadow:inset 0 0 0 2px #f0d58a}
+  .mini{padding:7px 11px;font-size:12.5px;border-radius:11px;background:#e9eff8;color:#2c3f60;flex:none}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+
+  input{font:inherit;width:100%;padding:14px;border-radius:14px;border:2px solid #d5deeb;
+    background:#fff;color:#2b3445;font-weight:700;text-align:center}
+  input:focus{outline:0;border-color:#3565b0}
+  #code{letter-spacing:10px;font-size:26px;font-weight:900;padding-left:10px}
+
+  .codebox{text-align:center;background:linear-gradient(135deg,#f3f7fd,#dfe9f7);border-radius:16px;padding:14px}
+  .codebox .n{font-size:40px;font-weight:900;letter-spacing:8px;color:#2f5aa3;padding-left:8px}
+  .codebox .t{font-size:12px;font-weight:700;color:#6f809b}
+
+  .who{display:flex;gap:8px}
+  .who>div{flex:1;background:#eef3fa;border-radius:14px;padding:8px 8px 6px;min-width:0}
+  .who>div.on{background:#fff4d2;box-shadow:inset 0 0 0 2px #f0b660}
+  .who .nm{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:800;font-size:14px;color:#2c3f60}
+  .who .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who .tk{height:18px;margin-top:3px;text-align:center;font-size:14px;letter-spacing:-2px;color:#55627a;white-space:nowrap;overflow:hidden}
+  .who .tk b{font-size:11.5px;letter-spacing:0;color:#2f8a55;margin-left:6px}
+  .dot{width:16px;height:16px;border-radius:50%;flex:none}
+  .dot.white{background:radial-gradient(circle at 35% 30%,#fff,#e2d6c0 75%);box-shadow:inset 0 0 0 1px #b9ab92}
+  .dot.black{background:radial-gradient(circle at 35% 30%,#77727f,#1d1a22 65%)}
+  .gbar{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .banner{flex:1;text-align:center;border-radius:14px;padding:11px;font-weight:800;font-size:15px}
+  .banner.me{background:linear-gradient(135deg,#fff3c4,#ffd98a);color:#7a5320}
+  .banner.you{background:#e9eef6;color:#6f809b}
+  .banner.chk{background:linear-gradient(135deg,#ffd9d2,#ffb3a6);color:#8a2b1c}
+  .rule{font-size:11.5px;font-weight:700;color:#7c8aa3;text-align:center;margin-top:8px}
+  .log{margin-top:8px;font-size:12px;font-weight:700;color:#6f809b;white-space:nowrap;overflow-x:auto;text-align:center;
+    scrollbar-width:none}
+  .log::-webkit-scrollbar{display:none}
+  .log b{color:#2c3f60}
+
+  /* 2.5D 판 — 캔버스 하나. 탭은 캔버스가 받는다 */
+  .stage{position:relative;border-radius:16px;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 20%,#3b5a48 0%,#26402f 55%,#172a1f 100%)}
+  #board{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #promo{position:absolute;inset:0;background:rgba(15,22,35,.55);display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;padding:14px}
+  #promo p{margin:0;color:#fff;font-weight:900;font-size:16px}
+  #promo .opts{display:flex;gap:8px;width:100%;max-width:360px}
+  #promo .opts button{flex:1;background:#fff;color:#2c3f60;padding:10px 2px;font-size:13px;line-height:1.2}
+  #promo .opts button i{display:block;font-style:normal;font-size:30px}
+  #promo .x{background:none;color:#fff;text-decoration:underline;font-size:13px;padding:6px}
+
+  .result{text-align:center}
+  .result .big{font-size:28px;font-weight:900;margin:2px 0}
+  .win .big{color:#2f5aa3} .lose .big{color:#6b7385} .draw .big{color:#9a7a2a}
+
+  #err{background:#22304a;color:#e4edff;border-radius:14px;padding:11px 14px;font-size:13px;
+    font-weight:700;text-align:center}
+  .hide{display:none!important}
+  .muted{color:#6f809b;font-size:12.5px;font-weight:700;text-align:center;margin:0}
+  .dots::after{content:'';animation:d 1.2s steps(4,end) infinite}
+  @keyframes d{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+  a.back{display:block;text-align:center;color:#ffffffc8;font-size:12px;font-weight:700;text-decoration:none;padding:4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>체스</h1>
+  <p class="sub" id="sub">상대 왕을 잡을 수밖에 없게 몰면 이겨요</p>
+  <button id="b-leave" class="leave hide">방 나가기</button>
+  <div id="err" class="hide"></div>
+
+  <!-- 1. 시작 -->
+  <section id="s-home" class="card hide">
+    <button class="rulesbig" id="b-rules-home">📖 규칙 보기 (처음이면 꼭!)</button>
+    <h2 style="margin-top:16px">방 만들기</h2>
+    <input id="name" maxlength="8" placeholder="내 이름 (선택)" autocomplete="off">
+    <h2 style="margin:16px 0 8px">누가 먼저 둘지 (먼저 두면 백)</h2>
+    <div id="pick-kind"></div>
+    <div style="height:12px"></div>
+    <button class="primary" id="b-create">새 방 만들기</button>
+    <div style="height:8px"></div>
+    <button class="ghost" id="b-bot">🤖 혼자 하기 (AI 상대)</button>
+    <h2 style="margin-top:22px">코드로 들어가기</h2>
+    <input id="code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+    <div style="height:10px"></div>
+    <button class="ghost" id="b-join">들어가기</button>
+  </section>
+
+  <!-- 2. 대기 -->
+  <section id="s-wait" class="card hide">
+    <div class="codebox">
+      <div class="t">방 코드</div>
+      <div class="n" id="w-code">----</div>
+    </div>
+    <div style="height:10px"></div>
+    <button class="ghost" id="b-share">초대 링크 복사</button>
+    <div style="height:8px"></div>
+    <button class="ghost" id="b-rules-wait">📖 기다리는 동안 규칙 보기</button>
+    <p class="muted" style="margin-top:14px"><span class="dots">상대를 기다리는 중</span></p>
+    <p class="muted" style="margin:14px 0 10px;font-size:13px">둘 다 방을 만들었다면 한 명은 나가서 상대 코드로 들어가요</p>
+    <button class="ghost" id="b-leave-wait">나가서 다른 코드로 들어가기</button>
+  </section>
+
+  <!-- 3. 선 정하기 -->
+  <section id="s-pick" class="card hide"><div id="picker"></div></section>
+
+  <!-- 4. 판 (끝난 뒤에도 판은 남겨서 보여준다) -->
+  <section id="s-game" class="hide" style="display:flex;flex-direction:column;gap:12px">
+    <div class="card">
+      <div class="result hide" id="d-box">
+        <div class="big" id="d-big">—</div>
+        <p class="muted" id="d-sub"></p>
+        <div style="height:12px"></div>
+        <button class="primary" id="b-again">다시 하기</button>
+      </div>
+      <div id="g-info">
+        <div class="who">
+          <div id="w-me"><div class="nm"><i class="dot" id="w-me-s"></i><span id="w-me-n">나</span></div><div class="tk" id="w-me-t"></div></div>
+          <div id="w-you"><div class="nm"><i class="dot" id="w-you-s"></i><span id="w-you-n">상대</span></div><div class="tk" id="w-you-t"></div></div>
+        </div>
+        <div class="gbar"><div class="banner you" id="g-banner">—</div><button class="mini" id="b-rules-game">📖 규칙</button></div>
+      </div>
+    </div>
+    <div class="card" style="padding:10px">
+      <div class="stage">
+        <canvas id="board" width="1440" height="1120" aria-label="체스판"></canvas>
+        <div id="promo" class="hide">
+          <p>무엇으로 바꿀까요?</p>
+          <div class="opts">
+            <button data-p="q"><i>♛</i>퀸</button><button data-p="r"><i>♜</i>룩</button>
+            <button data-p="b"><i>♝</i>비숍</button><button data-p="n"><i>♞</i>나이트</button>
+          </div>
+          <button class="x" id="promo-x">다른 수 두기</button>
+        </div>
+      </div>
+      <div class="log" id="g-log"></div>
+      <div id="g-ctl">
+        <div style="height:8px"></div>
+        <button class="ghost" id="b-resign">기권</button>
+        <p class="rule" id="g-rule">말을 누르면 갈 수 있는 칸이 보여요. 그 칸을 누르면 둬요</p>
+      </div>
+    </div>
+  </section>
+
+  <a class="back" href="../">← 다른 게임</a>
+</div>
+<script src="../couple-common/picker.js"></script>
+<script src="../couple-common/rules.js"></script>
+<script src="../couple-common/report.js"></script>
+<script>
+/* =========================================================================
+   체스 — 표준 규칙 한 판, 먼저 두는 쪽이 백.
+   흐름: 대기 → 선 정하기(미니게임) → 번갈아 두기 → 끝
+   상태는 서버(POST /api/chess)가 들고 있고, 여기는 그리기만 한다.
+   규칙은 netlify/lib/chess-core.mjs 가 정답이다 — 둘 수 있는 수도 서버가 계산해 준다(st.legal).
+
+   판은 2.5D 다. 바닥(판)을 원근으로 눕혀 그리고, 말은 서 있는 그림을 먼 줄부터 차례로 겹쳐 그린다.
+   말 그림은 art/pieces.webp (힉스필드로 만든 스프라이트, 6칸 × 2줄 = 킹·퀸·비숍·나이트·룩·폰 × 백·흑).
+   그림이 없거나 로딩 전이면 코드로 깎은 말(lathe)로 자동 대체된다 — 이 폴백을 지우지 말 것.
+   ========================================================================= */
+const API = '/api/chess', SAVE = 'couple-chess', POLL_MS = 1400, POLL_SLOW_MS = 3200;
+const $ = (id) => document.getElementById(id);
+
+let S = { code: null, token: null, you: null, name: '' };
+let st = null;
+let timer = null, busy = false;
+let sel = null;                // 고른 내 말의 칸 번호
+let pendingPromo = null;       // 승급 고르는 중 [from, to]
+let lastMoves = -1, lastRound = -1;
+let anim = null;               // 방금 둔 수의 미끄러짐 { from, to, t0 }
+
+/* ------------------------------------------------------------------ 통신 */
+async function api(action, extra) {
+  const body = { action, code: S.code, token: S.token, ...(extra || {}) };
+  let res;
+  try {
+    res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e) { throw new Error('인터넷이 끊긴 것 같아요'); }
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    if (res.status === 404 && !data.error) throw new Error('서버를 찾지 못했어요. 넷리파이에 올린 주소로 열어주세요');
+    throw new Error(data.error || '요청이 실패했어요 (' + res.status + ')');
+  }
+  return data;
+}
+function adopt(data) {
+  if (data.token) S.token = data.token;
+  if (data.code) S.code = data.code;
+  if (typeof data.you === 'number') S.you = data.you;
+  st = data;
+  tellOpener();                                   // st 가 갱신된 뒤 (bot 여부를 같이 보낸다)
+  Report.couple(SAVE.replace('couple-', ''), S, st);   // 판이 끝났으면 탕비실에 전적 보고 (한 번)
+  save();
+  render();
+}
+/* 탕비실(신영 메신저 lounge.html)이 window.open 으로 이 페이지를 열었으면, 방 코드가 생겼을 때 한 번 알려준다 */
+let toldCode = null;
+function tellOpener() {
+  if (!S.code || toldCode === S.code || !window.opener) return;
+  toldCode = S.code;
+  try { window.opener.postMessage({ type: 'couple-room', game: SAVE.replace('couple-', ''), code: S.code, you: S.you, name: S.name, bot: !!(st && st.bot) }, '*'); } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(SAVE, JSON.stringify({ code: S.code, token: S.token, name: S.name })); } catch (e) {}
+}
+function forget() {
+  try { localStorage.removeItem(SAVE); } catch (e) {}
+  S = { code: null, token: null, you: null, name: S.name };
+  st = null;
+}
+function err(msg) {
+  const e = $('err');
+  if (!msg) { e.classList.add('hide'); return; }
+  e.textContent = msg; e.classList.remove('hide');
+  clearTimeout(err.t); err.t = setTimeout(() => e.classList.add('hide'), 4200);
+}
+async function act(fn) {
+  if (busy) return;
+  busy = true;
+  try { await fn(); err(null); } catch (e) { err(e.message); } finally { busy = false; }
+}
+
+/* ------------------------------------------------------------------ 폴링 */
+function poll() {
+  clearTimeout(timer);
+  const gap = st && st.phase === 'done' ? POLL_SLOW_MS : POLL_MS;
+  timer = setTimeout(async () => {
+    if (S.code && S.token && document.visibilityState === 'visible' && !busy) {
+      const tok = S.token;   // 기다리는 사이 방을 나갔으면 받은 답을 버린다
+      try { const d = await api('state'); if (S.token === tok) adopt(d); } catch (e) {}
+    }
+    poll();
+  }, gap);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.code) act(async () => adopt(await api('state')));
+});
+
+/* -------------------------------------------------------------- 소리 한 톨 */
+let AC = null;
+function beep(hi) {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(hi ? 620 : 420, t);
+    o.frequency.exponentialRampToValueAtTime(hi ? 480 : 340, t + 0.08);
+    g.gain.setValueAtTime(0.07, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.14);
+  } catch (e) {}
+}
+
+/* =========================================================== 말 그림 (시트)
+   시트 한 장 = 6칸 × 2줄, 칸 160×224. 열: 킹 퀸 비숍 나이트 룩 폰 / 줄: 백, 흑.
+   말은 칸 아래쪽 가운데에 서 있고, 받침 한가운데가 (80, 193) 이다 — 그 점을 칸 한가운데에 맞춰 그린다.
+   art/pieces.webp 가 이 크기(960×448)로 있으면 그걸 쓰고, 없으면 아래 lathe 로 깎은 말을 쓴다. */
+const CW = 160, CH = 224, AX = 80, AY = 193, ORDER = 'kqbnrp';
+const sheet = document.createElement('canvas');
+sheet.width = CW * 6; sheet.height = CH * 2;
+const sx = sheet.getContext('2d', { willReadFrequently: true });
+
+/* 코드로 깎은 말 — 옆모습(높이별 반지름)을 얇은 타원으로 아래부터 쌓으면 둥글게 깎은 입체로 보인다 */
+const R0 = 54, EY = 0.5, VY = 0.7;              // 받침 반지름(px) · 타원 납작한 정도 · 세로 줄임
+const TONE = [
+  { hi: '#fffdf6', mid: '#efe0c4', lo: '#b3966c', edge: '#8a7150', cap: '#fff8e8', ink: '#7a6242' },
+  { hi: '#8a8494', mid: '#45404d', lo: '#19161e', edge: '#0c0a10', cap: '#5a5562', ink: '#c9c2d6' },
+];
+const ball = (h, r, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + Math.PI * i / n; return [h + Math.sin(a) * r, Math.max(0.02, Math.cos(a) * r)]; });
+const FOOT = (w) => [[0, w], [0.2, w], [0.34, w * 0.78], [0.5, w * 0.56]];
+const PROFILE = {
+  p: [...FOOT(1), [0.62, 0.44], [1.25, 0.3], [1.33, 0.52], [1.42, 0.3], ...ball(1.86, 0.46)],
+  r: [...FOOT(1.05), [0.6, 0.6], [1.7, 0.5], [1.84, 0.76], [2.32, 0.76]],
+  n: [...FOOT(1.05), [0.6, 0.66], [0.72, 0.6]],
+  b: [...FOOT(1.05), [0.62, 0.46], [1.72, 0.3], [1.8, 0.56], [1.9, 0.3], [1.98, 0.36], [2.3, 0.5], [2.62, 0.42], [2.9, 0.2], [3.0, 0.06], ...ball(3.1, 0.13, 8)],
+  q: [...FOOT(1.12), [0.64, 0.5], [2.1, 0.32], [2.2, 0.62], [2.3, 0.36], [2.44, 0.4], [2.92, 0.64], [2.95, 0.5], [3.08, 0.36], [3.16, 0.12], ...ball(3.27, 0.14, 8)],
+  k: [...FOOT(1.16), [0.64, 0.54], [2.3, 0.36], [2.4, 0.66], [2.5, 0.4], [2.64, 0.44], [3.14, 0.66], [3.2, 0.5], [3.34, 0.3], [3.4, 0.14]],
+};
+function radiusAt(prof, h) {
+  for (let i = 1; i < prof.length; i++) {
+    const [h0, r0] = prof[i - 1], [h1, r1] = prof[i];
+    if (h1 < h0) continue;
+    if (h >= h0 && h <= h1) return h1 === h0 ? Math.max(r0, r1) : r0 + (r1 - r0) * (h - h0) / (h1 - h0);
+  }
+  return 0;
+}
+function lathe(g, cx, base, prof, tone) {
+  const top = Math.max(...prof.map((p) => p[0]));
+  const grad = (r) => {
+    const gr = g.createLinearGradient(cx - r, 0, cx + r, 0);
+    gr.addColorStop(0, tone.lo); gr.addColorStop(0.3, tone.hi); gr.addColorStop(0.62, tone.mid); gr.addColorStop(1, tone.lo);
+    return gr;
+  };
+  for (let h = 0; h <= top; h += 0.012) {
+    const r = radiusAt(prof, h) * R0;
+    if (r <= 0.5) continue;
+    g.fillStyle = grad(r);
+    g.beginPath(); g.ellipse(cx, base - h * R0 * VY, r, r * EY, 0, 0, Math.PI * 2); g.fill();
+  }
+  // 받침 아래 테두리 한 줄 — 판 위에서 또렷하게
+  g.strokeStyle = tone.edge; g.lineWidth = 2; g.globalAlpha = 0.55;
+  g.beginPath(); g.ellipse(cx, base, radiusAt(prof, 0) * R0, radiusAt(prof, 0) * R0 * EY, 0, 0.05 * Math.PI, 0.95 * Math.PI); g.stroke();
+  g.globalAlpha = 1;
+  return top;
+}
+function carve(type, color) {
+  const g = sx, col = ORDER.indexOf(type), tone = TONE[color];
+  g.save();
+  g.translate(col * CW, color * CH);
+  g.beginPath(); g.rect(0, 0, CW, CH); g.clip();
+  const cx = AX, base = AY, Y = (h) => base - h * R0 * VY;
+  const top = lathe(g, cx, base, PROFILE[type], tone);
+  const side = () => { const gr = g.createLinearGradient(cx - 40, 0, cx + 40, 0); gr.addColorStop(0, tone.lo); gr.addColorStop(0.35, tone.hi); gr.addColorStop(1, tone.lo); return gr; };
+  if (type === 'r') {                             // 성벽 — 윗면을 파고 총안 네 개
+    g.fillStyle = tone.edge; g.globalAlpha = 0.55;
+    g.beginPath(); g.ellipse(cx, Y(top), 0.52 * R0, 0.52 * R0 * EY, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.75;
+    for (const dx of [-0.42, 0.42]) g.fillRect(cx + dx * R0 - 5, Y(top) + 0.76 * R0 * EY * 0.72, 10, 13);
+    g.fillRect(cx - 5, Y(top) + 0.76 * R0 * EY - 2, 10, 13);
+    g.globalAlpha = 1;
+  }
+  if (type === 'b') {                             // 비숍 머리의 비스듬한 홈
+    g.strokeStyle = tone.edge; g.lineWidth = 4; g.lineCap = 'round'; g.globalAlpha = 0.7;
+    g.beginPath(); g.moveTo(cx + 4, Y(2.72)); g.lineTo(cx + 17, Y(2.36)); g.stroke(); g.globalAlpha = 1;
+  }
+  if (type === 'q') {                             // 왕관 구슬 — 뒤쪽은 몸통에 가려져 앞·옆만
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI * (i / 6), x = cx + Math.cos(a) * 0.64 * R0, y = Y(2.98) + Math.sin(a) * 0.64 * R0 * EY * 0.9;
+      const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, tone.hi); gr.addColorStop(1, tone.lo);
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6.5, 0, Math.PI * 2); g.fill();
+    }
+  }
+  if (type === 'k') {                             // 십자가
+    g.fillStyle = side(); g.strokeStyle = tone.edge; g.lineWidth = 1.5;
+    const y0 = Y(3.38), y1 = Y(4.02);
+    for (const [x, y, w, h] of [[cx - 5.5, y1, 11, y0 - y1], [cx - 15, y1 + 9, 30, 10]]) { g.fillRect(x, y, w, h); g.globalAlpha = 0.5; g.strokeRect(x, y, w, h); g.globalAlpha = 1; }
+  }
+  if (type === 'n') {                             // 말 머리 — 왼쪽을 본다
+    const P = (x, h) => [cx + x * R0, Y(h)];
+    const pts = [[0.58, 0.7], [0.6, 1.5], [0.5, 2.1], [0.26, 2.62], [0.08, 2.86], [0.0, 3.14], [-0.16, 2.84], [-0.42, 2.62], [-0.88, 2.06],
+      [-1.0, 1.78], [-0.9, 1.58], [-0.62, 1.56], [-0.3, 1.8], [-0.2, 1.62], [-0.5, 1.06], [-0.58, 0.7]];
+    const gr = g.createLinearGradient(cx - R0, 0, cx + R0 * 0.7, 0);
+    gr.addColorStop(0, tone.mid); gr.addColorStop(0.42, tone.hi); gr.addColorStop(1, tone.lo);
+    g.fillStyle = gr; g.strokeStyle = tone.edge; g.lineWidth = 2; g.lineJoin = 'round';
+    g.beginPath();
+    pts.forEach(([x, h], i) => { const [px, py] = P(x, h); if (!i) g.moveTo(px, py); else g.lineTo(px, py); });
+    g.closePath(); g.fill(); g.globalAlpha = 0.6; g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = tone.edge; g.beginPath(); g.arc(...P(-0.36, 2.3), 3.6, 0, Math.PI * 2); g.fill();          // 눈
+    g.strokeStyle = tone.edge; g.lineWidth = 2.5; g.globalAlpha = 0.45;                                       // 갈기
+    g.beginPath(); g.moveTo(...P(0.14, 2.7)); g.quadraticCurveTo(...P(0.44, 2.1), ...P(0.42, 1.2)); g.stroke(); g.globalAlpha = 1;
+    // 받침과 이어지는 목 아래 타원
+    g.fillStyle = side(); g.beginPath(); g.ellipse(cx, Y(0.72), 0.6 * R0, 0.6 * R0 * EY * 0.6, 0, 0, Math.PI); g.fill();
+  }
+  g.restore();
+}
+function carveAll() {
+  sx.clearRect(0, 0, sheet.width, sheet.height);
+  for (let c = 0; c < 2; c++) for (const t of ORDER) carve(t, c);
+}
+carveAll();
+let artFromImage = false;
+(function loadArt() {
+  const im = new Image();
+  im.onload = () => {
+    if (im.naturalWidth !== sheet.width || im.naturalHeight !== sheet.height) return;   // 규격이 다르면 깎은 말 그대로
+    sx.clearRect(0, 0, sheet.width, sheet.height);
+    sx.drawImage(im, 0, 0);
+    artFromImage = true;
+    draw();
+  };
+  im.src = 'art/pieces.webp';
+})();
+
+/* =========================================================== 2.5D 판
+   바닥 좌표 (u, v): u = 왼쪽→오른쪽 0~8, v = 먼 쪽→가까운 쪽 0~8. 내 말이 늘 가까운 쪽(아래)에 온다.
+   원근: 깊이에 따라 s = 1 / (1 + 거리×PERS) 로 줄이고, 화면 y 는 소실선(HORIZON)에서 s 만큼 내려온 곳. */
+const cv = $('board'), X = cv.getContext('2d');
+const VW = 720, VH = 560, NEAR_Y = 520, NEAR_TW = 80, PERS = 0.0395, HORIZON = NEAR_Y - 1583;
+X.scale(cv.width / VW, cv.height / VH);
+const sOf = (v) => 1 / (1 + (8 - v) * PERS);
+const proj = (u, v) => { const s = sOf(v); return [VW / 2 + (u - 4) * NEAR_TW * s, HORIZON + (NEAR_Y - HORIZON) * s, s]; };
+function unproj(x, y) {
+  const s = (y - HORIZON) / (NEAR_Y - HORIZON);
+  return [4 + (x - VW / 2) / (NEAR_TW * s), 8 - (1 / s - 1) / PERS];
+}
+const flipped = () => !!(st && st.myColor === 'black');
+const uvOf = (sq) => (flipped() ? [7 - (sq & 7), 7 - (sq >> 3)] : [sq & 7, sq >> 3]);
+const sqAt = (u, v) => (flipped() ? (7 - v) * 8 + (7 - u) : v * 8 + u);
+function quad(u0, v0, u1, v1) {
+  const a = proj(u0, v0), b = proj(u1, v0), c = proj(u1, v1), d = proj(u0, v1);
+  X.beginPath(); X.moveTo(a[0], a[1]); X.lineTo(b[0], b[1]); X.lineTo(c[0], c[1]); X.lineTo(d[0], d[1]); X.closePath();
+}
+function floorEllipse(u, v, rx, ry) {             // 칸 한가운데에 눕힌 타원 (rx·ry 는 칸 너비 대비)
+  const [x, y, s] = proj(u + 0.5, v + 0.5), tw = NEAR_TW * s;
+  X.beginPath(); X.ellipse(x, y, tw * rx, tw * ry, 0, 0, Math.PI * 2);
+}
+const isMine = (p) => p !== '.' && ((p >= 'A' && p <= 'Z') === (st.myColor === 'white'));
+const targetsOf = (from) => (st && st.yourTurn ? st.legal.filter((m) => m[0] === from) : []);
+
+function drawPiece(p, u, v, lift, alpha) {
+  const [x, y, s] = proj(u + 0.5, v + 0.5), k = NEAR_TW * s / CW * 1.16;
+  const col = ORDER.indexOf(p.toLowerCase()), row = p >= 'a' ? 1 : 0;
+  // 바닥 그림자
+  X.fillStyle = 'rgba(10,20,14,.32)';
+  X.beginPath(); X.ellipse(x + 5 * s, y + 3 * s, 34 * s, 15 * s, 0, 0, Math.PI * 2); X.fill();
+  X.globalAlpha = alpha === undefined ? 1 : alpha;
+  X.drawImage(sheet, col * CW, row * CH, CW, CH, x - AX * k, y - AY * k - (lift || 0), CW * k, CH * k);
+  X.globalAlpha = 1;
+  return { x: x - AX * k, y: y - AY * k - (lift || 0), k, col, row };
+}
+let boxes = [];                                    // 탭 판정용 — 그린 말들 (가까운 것부터 보려고 뒤에서 읽는다)
+function draw() {
+  X.clearRect(0, 0, VW, VH);
+  const board = st && st.board ? st.board : 'rnbqkbnrpppppppp' + '.'.repeat(32) + 'PPPPPPPPRNBQKBNR';
+  // 판 두께 + 테두리
+  const F = 0.42, a = proj(-F, 8 + F), b = proj(8 + F, 8 + F);
+  X.fillStyle = '#3d2817';
+  X.beginPath(); X.moveTo(a[0], a[1]); X.lineTo(b[0], b[1]); X.lineTo(b[0], b[1] + 20); X.lineTo(a[0], a[1] + 20); X.closePath(); X.fill();
+  X.fillStyle = 'rgba(0,0,0,.28)'; X.beginPath(); X.ellipse(VW / 2, b[1] + 24, (b[0] - a[0]) / 2, 9, 0, 0, Math.PI * 2); X.fill();
+  const wood = X.createLinearGradient(0, proj(0, -F)[1], 0, a[1]);
+  wood.addColorStop(0, '#6b4526'); wood.addColorStop(1, '#8a5a32');
+  X.fillStyle = wood; quad(-F, -F, 8 + F, 8 + F); X.fill();
+  // 칸
+  for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) {
+    const light = (u + v) % 2 === 0, shade = 0.86 + 0.14 * (v / 7);          // 먼 줄은 살짝 어둡게
+    const c = light ? [240, 222, 186] : [150, 104, 66];
+    X.fillStyle = `rgb(${c.map((n) => Math.round(n * shade)).join(',')})`;
+    quad(u, v, u + 1, v + 1); X.fill();
+  }
+  X.strokeStyle = 'rgba(40,24,10,.55)'; X.lineWidth = 2; quad(0, 0, 8, 8); X.stroke();
+  // 줄 이름 (a~h, 1~8) — 내 쪽 테두리에
+  X.fillStyle = 'rgba(255,236,200,.75)'; X.font = '700 12px system-ui,sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle';
+  for (let i = 0; i < 8; i++) {
+    const f = flipped() ? 'hgfedcba'[i] : 'abcdefgh'[i], rk = flipped() ? i + 1 : 8 - i;
+    const [fx, fy] = proj(i + 0.5, 8 + F * 0.5); X.fillText(f, fx, fy);
+    const [rx, ry, rs] = proj(-F * 0.5, i + 0.5); X.font = `700 ${Math.round(12 * rs)}px system-ui,sans-serif`; X.fillText(rk, rx, ry);
+    X.font = '700 12px system-ui,sans-serif';
+  }
+  if (!st) return;
+  // 바닥 표시 — 방금 둔 수 · 고른 말 · 체크
+  const tint = (sq, color) => { const [u, v] = uvOf(sq); X.fillStyle = color; quad(u, v, u + 1, v + 1); X.fill(); };
+  const last = st.moves && st.moves.length ? st.moves[st.moves.length - 1] : null;
+  if (last) { tint(last[0], 'rgba(255,214,70,.42)'); tint(last[1], 'rgba(255,214,70,.55)'); }
+  if (sel !== null) tint(sel, 'rgba(80,160,255,.55)');
+  if (st.check !== null && st.check !== undefined) {
+    const [u, v] = uvOf(st.check), [x, y, s] = proj(u + 0.5, v + 0.5);
+    const g = X.createRadialGradient(x, y, 2, x, y, NEAR_TW * s * 0.62);
+    g.addColorStop(0, 'rgba(235,40,30,.9)'); g.addColorStop(1, 'rgba(235,40,30,0)');
+    X.fillStyle = g; quad(u, v, u + 1, v + 1); X.fill();
+  }
+  const tg = sel !== null ? targetsOf(sel) : [];
+  for (const [, to] of tg) {
+    const [u, v] = uvOf(to);
+    if (board[to] !== '.') { X.strokeStyle = 'rgba(225,60,40,.9)'; X.lineWidth = 4; floorEllipse(u, v, 0.43, 0.24); X.stroke(); }
+    else { X.fillStyle = 'rgba(40,110,60,.55)'; floorEllipse(u, v, 0.17, 0.1); X.fill(); }
+  }
+  // 말 — 먼 줄부터
+  const now = performance.now();
+  let moving = null;
+  if (anim) {
+    const t = (now - anim.t0) / 240;
+    if (t >= 1) anim = null; else moving = { sq: anim.to, t: 1 - Math.pow(1 - t, 3) };
+  }
+  boxes = [];
+  const list = [];
+  for (let sq = 0; sq < 64; sq++) {
+    if (board[sq] === '.') continue;
+    let [u, v] = uvOf(sq);
+    if (moving && moving.sq === sq) { const [fu, fv] = uvOf(anim.from); u = fu + (u - fu) * moving.t; v = fv + (v - fv) * moving.t; }
+    list.push([v, u, sq]);
+  }
+  list.sort((p, q) => p[0] - q[0]);
+  for (const [v, u, sq] of list) {
+    const d = drawPiece(board[sq], u, v, sel === sq ? 7 : 0);
+    boxes.push({ sq, ...d });
+  }
+  // 말에 가려진 칸도 보이게 — 갈 수 있는 칸을 위에 한 번 더 옅게
+  for (const [, to] of tg) {
+    const [u, v] = uvOf(to);
+    if (board[to] === '.') { X.fillStyle = 'rgba(60,190,100,.35)'; floorEllipse(u, v, 0.17, 0.1); X.fill(); }
+    else { X.strokeStyle = 'rgba(255,90,60,.45)'; X.lineWidth = 3; floorEllipse(u, v, 0.43, 0.24); X.stroke(); }
+  }
+  if (anim) requestAnimationFrame(draw);
+}
+
+/* 탭 → 칸. 가까운 말부터 그림의 불투명한 부분을 눌렀는지 본다(머리를 눌러도 그 말). 바닥 칸은 따로 구한다 */
+function spriteAt(px, py) {
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i], lx = (px - b.x) / b.k, ly = (py - b.y) / b.k;
+    if (lx < 0 || ly < 0 || lx >= CW || ly >= CH) continue;
+    let alpha = 0;
+    try { alpha = sx.getImageData(Math.floor(b.col * CW + lx), Math.floor(b.row * CH + ly), 1, 1).data[3]; } catch (e) {}
+    if (alpha > 40) return b.sq;
+  }
+  return null;
+}
+function floorAt(px, py) {
+  const [u, v] = unproj(px, py);
+  return u < 0 || v < 0 || u >= 8 || v >= 8 ? null : sqAt(Math.floor(u), Math.floor(v));
+}
+cv.addEventListener('click', (e) => {
+  if (!st || st.phase !== 'play' || pendingPromo) return;
+  const box = cv.getBoundingClientRect();
+  const px = (e.clientX - box.left) / box.width * VW, py = (e.clientY - box.top) / box.height * VH;
+  const hit = spriteAt(px, py), floor = floorAt(px, py);
+  const mine = (q) => q !== null && isMine(st.board[q]);
+  if (!st.yourTurn) { if (hit !== null || floor !== null) err(jo(youName(), '이', '가') + ' 두는 중이에요'); return; }
+  /* 바닥 칸이 먼저다 — 앞줄 말의 머리가 뒷칸을 가리기 때문에, 그림을 먼저 보면 뒷칸을 누를 수가 없다.
+     그림(머리)을 누른 건 바닥 칸으로 할 일이 없을 때만 친다. */
+  if (sel !== null) {
+    const tg = targetsOf(sel);
+    const m = tg.find((x) => x[1] === floor) || (mine(floor) ? null : tg.find((x) => x[1] === hit));
+    if (m) { if (m[2]) { pendingPromo = [m[0], m[1]]; $('promo').classList.remove('hide'); } else send(m[0], m[1]); return; }
+  }
+  const sq = mine(floor) ? floor : mine(hit) ? hit : floor !== null ? floor : hit;
+  if (sq === null) { sel = null; draw(); return; }
+  if (isMine(st.board[sq])) {
+    if (sel === sq) sel = null;
+    else if (!targetsOf(sq).length) { sel = null; err(st.check !== null ? '체크예요 — 왕을 지키는 수만 둘 수 있어요' : '그 말은 지금 갈 곳이 없어요'); }
+    else sel = sq;
+  } else {
+    if (sel !== null) err('거기로는 못 가요 — 초록 점이 있는 칸으로만 가요');
+    sel = null;
+  }
+  draw();
+});
+function send(from, to, promo) {
+  act(async () => {
+    beep(true);
+    const d = await api('move', { from, to, promo });
+    sel = null; pendingPromo = null; $('promo').classList.add('hide');
+    adopt(d);
+  });
+}
+document.querySelectorAll('#promo .opts button').forEach((b) => (b.onclick = () => { if (pendingPromo) send(pendingPromo[0], pendingPromo[1], b.dataset.p); }));
+$('promo-x').onclick = () => { pendingPromo = null; $('promo').classList.add('hide'); };
+
+/* -------------------------------------------------------------- 선 정하기 */
+const chooser = Picker.chooser($('pick-kind'));
+const ackKey = () => SAVE + ':pick:' + st.code + ':' + st.round;
+const acked = () => { try { return sessionStorage.getItem(ackKey()) === '1'; } catch (e) { return false; } };
+const picker = Picker.mount($('picker'), {
+  onThrow: (v) => act(async () => { beep(false); adopt(await api('throw', { value: v })); }),
+  onDone: () => { try { sessionStorage.setItem(ackKey(), '1'); } catch (e) {} render(); },
+});
+
+/* ------------------------------------------------------------------ 그리기 */
+function show(id) {
+  ['s-home', 's-wait', 's-pick', 's-game'].forEach((s) => $(s).classList.toggle('hide', s !== id));
+  $('b-leave').classList.toggle('hide', id === 's-home');
+}
+const meName = () => (st && st.name) || S.name || '나';
+const youName = () => (st && st.opponent.name) || '상대';
+const jo = Picker.jo;
+const GLYPH = { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const takenLine = (str, lead) => [...str].map((p) => GLYPH[p.toLowerCase()]).join('') + (lead > 0 ? '<b>+' + lead + '</b>' : '');
+const HOME_SUB = '상대 왕을 잡을 수밖에 없게 몰면 이겨요';
+const DRAW_WHY = { stalemate: '둘 수 있는 수가 없어요 (스테일메이트)', material: '남은 말로는 누구도 이길 수 없어요', repeat: '같은 모양이 세 번 나왔어요', fifty: '50수 동안 잡거나 폰을 움직이지 않았어요' };
+
+function render() {
+  if (!st) { show('s-home'); $('sub').textContent = HOME_SUB; return; }
+
+  if (st.phase === 'wait') {
+    show('s-wait');
+    $('sub').textContent = '방 코드를 알려주고 같이 들어와요';
+    $('w-code').textContent = st.code;
+    return;
+  }
+
+  if (st.phase === 'pick' || (st.phase === 'play' && !st.moves.length && !acked())) {
+    show('s-pick');
+    $('sub').textContent = '방 ' + st.code + ' · 누가 먼저(백) 둘까요';
+    picker.update(st.pick, { you: S.you, meName: meName(), youName: youName(), round: st.round,
+      extra: (meFirst) => (meFirst ? '나는 백 — 먼저 둬요' : '나는 흑 — ' + jo(youName(), '이', '가') + ' 백으로 먼저 둬요') });
+    return;
+  }
+
+  show('s-game');
+  $('sub').textContent = '방 ' + st.code + ' · ' + meName() + ' vs ' + youName();
+  const youColor = st.myColor === 'white' ? 'black' : 'white';
+  $('w-me-s').className = 'dot ' + st.myColor;
+  $('w-you-s').className = 'dot ' + youColor;
+  $('w-me-n').textContent = meName();
+  $('w-you-n').textContent = youName();
+  $('w-me').classList.toggle('on', st.phase === 'play' && st.turn === S.you);
+  $('w-you').classList.toggle('on', st.phase === 'play' && st.turn !== S.you);
+  // 내가 잡은 말 = 잡힌 상대 색 말. lead 는 백 기준이라 내 색에 맞춰 뒤집는다
+  const myLead = st.myColor === 'white' ? st.lead : -st.lead;
+  $('w-me-t').innerHTML = takenLine(st.myColor === 'white' ? st.taken.b : st.taken.w, myLead);
+  $('w-you-t').innerHTML = takenLine(st.myColor === 'white' ? st.taken.w : st.taken.b, -myLead);
+  // 기보 — 뒤쪽 몇 수만
+  const san = st.san || [], from = Math.max(0, san.length - 10 - (san.length % 2));
+  let log = '';
+  for (let i = from; i < san.length; i++) log += (i % 2 === 0 ? ' <b>' + (i / 2 + 1) + '.</b> ' : ' ') + san[i];
+  $('g-log').innerHTML = log || '&nbsp;';
+  $('g-log').scrollLeft = 9999;
+
+  if (st.round !== lastRound) { lastRound = st.round; lastMoves = -1; sel = null; anim = null; }
+  if (st.moves.length !== lastMoves) {
+    if (lastMoves >= 0 && st.moves.length === lastMoves + 1) {
+      const m = st.moves[st.moves.length - 1];
+      anim = { from: m[0], to: m[1], t0: performance.now() };
+      if (st.yourTurn || st.phase === 'done') beep(false);         // 상대가 뒀다
+    }
+    lastMoves = st.moves.length;
+  }
+
+  if (st.phase === 'play') {
+    $('d-box').classList.add('hide'); $('g-info').classList.remove('hide');
+    const b = $('g-banner'), mine = st.myColor === 'white' ? '백' : '흑';
+    const chk = st.check !== null;
+    b.className = 'banner ' + (st.yourTurn ? (chk ? 'chk' : 'me') : 'you');
+    b.innerHTML = st.yourTurn
+      ? (chk ? '체크! 왕을 지켜야 해요' : '내 차례 — ' + mine)
+      : '<span class="dots">' + (chk ? '체크! ' : '') + jo(youName(), '이', '가') + ' 두는 중</span>';
+    if (!st.yourTurn) { sel = null; pendingPromo = null; $('promo').classList.add('hide'); }
+  } else {
+    $('g-info').classList.add('hide'); $('d-box').classList.remove('hide');
+    sel = null; pendingPromo = null; $('promo').classList.add('hide');
+    const kind = st.winner === 'draw' ? 'draw' : st.winner === S.you ? 'win' : 'lose';
+    $('d-box').className = 'result ' + kind;
+    $('d-big').textContent = kind === 'win' ? '🎉 이겼어요!' : kind === 'lose' ? '졌어요…' : '비겼어요!';
+    $('d-sub').textContent = st.reason === 'resign'
+      ? (kind === 'win' ? jo(youName(), '이', '가') + ' 기권했어요' : '기권했어요')
+      : st.reason === 'mate' ? (kind === 'win' ? '체크메이트! 상대 왕이 달아날 곳이 없어요' : '체크메이트 — 내 왕이 달아날 곳이 없어요')
+      : DRAW_WHY[st.reason] || '';
+  }
+  $('g-ctl').classList.toggle('hide', st.phase !== 'play');
+  draw();
+}
+
+/* ------------------------------------------------------------------ 버튼 */
+$('b-resign').onclick = () => {
+  if (!confirm('정말 기권할까요?')) return;
+  act(async () => adopt(await api('resign')));
+};
+const createRoom = (bot) => act(async () => {
+  S.name = $('name').value.trim();
+  adopt(await api('create', { name: S.name, uid: Report.uid, pick: chooser.get(), bot: !!bot }));
+  poll();
+});
+$('b-create').onclick = () => createRoom(false);
+$('b-bot').onclick = () => createRoom(true);     // 혼자 하기 — 서버가 1번 자리에 AI 를 앉힌다
+$('b-join').onclick = () => act(async () => {
+  const c = $('code').value.trim();
+  if (!/^\d{4}$/.test(c)) throw new Error('네 자리 숫자를 넣어주세요');
+  S.name = $('name').value.trim();
+  S.code = c;
+  adopt(await api('join', { code: c, name: S.name, uid: Report.uid }));
+  poll();
+});
+$('b-again').onclick = () => act(async () => adopt(await api('restart', { round: st.round })));
+$('b-share').onclick = async () => {
+  const url = location.origin + location.pathname + '?code=' + st.code;
+  const text = '체스 한 판! 방 코드 ' + st.code + '\n' + url;
+  try {
+    if (navigator.share) { await navigator.share({ title: '체스', text: '방 코드 ' + st.code, url }); return; }
+    await navigator.clipboard.writeText(text);
+    $('b-share').textContent = '복사했어요 ✓';
+    setTimeout(() => ($('b-share').textContent = '초대 링크 복사'), 1800);
+  } catch (e) { err('복사가 안 돼요. 방 코드 ' + st.code + ' 를 알려주세요'); }
+};
+['name', 'code'].forEach((id) => $(id).addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $(id === 'code' ? 'b-join' : 'b-create').click();
+}));
+
+/* 방 나가기 — 방은 그대로 두고(12시간 뒤 만료) 이 폰에서만 잊는다 */
+function leave() {
+  if (st && st.phase !== 'wait' && st.phase !== 'done' && !confirm('방에서 나갈까요?\n하던 판은 여기서 끝나요')) return;
+  clearTimeout(timer);
+  forget(); sel = null; pendingPromo = null; anim = null; lastMoves = -1; lastRound = -1;
+  $('promo').classList.add('hide');
+  history.replaceState(null, '', location.pathname);
+  $('code').value = '';
+  render();
+  $('code').focus();
+}
+$('b-leave').onclick = leave;
+$('b-leave-wait').onclick = leave;
+
+/* ------------------------------------------------------------------ 규칙 */
+const RULES_HTML = `
+<p><b>상대 왕을 잡을 수밖에 없게 몰면</b> 이기는 게임이에요. 백이 먼저 두고, 한 번에 말 하나씩 번갈아 움직여요.</p>
+<h3>말이 가는 길</h3>
+<table>
+<tr><th>말</th><th>가는 길</th></tr>
+<tr><td>♚ 킹 (왕)</td><td>어느 쪽이든 한 칸</td></tr>
+<tr><td>♛ 퀸</td><td>가로·세로·대각선으로 몇 칸이든</td></tr>
+<tr><td>♜ 룩</td><td>가로·세로로 몇 칸이든</td></tr>
+<tr><td>♝ 비숍</td><td>대각선으로 몇 칸이든</td></tr>
+<tr><td>♞ 나이트</td><td>ㄱ 모양(두 칸 + 옆으로 한 칸). 다른 말을 뛰어넘어요</td></tr>
+<tr><td>♟ 폰</td><td>앞으로 한 칸(처음엔 두 칸도). 잡을 땐 대각선 앞 한 칸</td></tr>
+</table>
+<p>나이트 말고는 다른 말을 넘어갈 수 없어요. 상대 말이 있는 칸으로 가면 그 말을 잡아요.</p>
+<div class="rl-tip">말을 누르면 갈 수 있는 칸에 <b>초록 점</b>, 잡을 수 있는 말엔 <b>빨간 고리</b>가 떠요. 몰라도 눌러보면 돼요.</div>
+<h3>체크와 체크메이트</h3>
+<ul>
+<li><b>체크</b> — 왕이 다음 수에 잡힐 자리에 있는 것. 체크를 당하면 반드시 피하거나, 막거나, 공격하는 말을 잡아야 해요.</li>
+<li><b>체크메이트</b> — 체크인데 벗어날 방법이 하나도 없으면 끝. 건 쪽이 이겨요.</li>
+<li>내 왕이 잡히게 되는 수는 아예 둘 수 없어요.</li>
+</ul>
+<h3>특별한 수</h3>
+<ul>
+<li><b>캐슬링</b> — 왕과 룩이 한 번도 안 움직였고 사이가 비어 있으면, 왕을 룩 쪽으로 두 칸 옮기고 룩이 왕을 넘어가요. 왕을 누르면 두 칸 옆에 점이 떠요. 체크 중이거나 지나가는 칸이 공격받으면 못 해요.</li>
+<li><b>승급</b> — 폰이 맨 끝 줄에 닿으면 퀸·룩·비숍·나이트 중 하나로 바뀌어요. 보통 퀸.</li>
+<li><b>앙파상</b> — 상대 폰이 두 칸 전진해서 내 폰 바로 옆에 오면, 바로 다음 수에 한해 한 칸만 온 것처럼 대각선으로 잡을 수 있어요.</li>
+</ul>
+<h3>비기는 경우</h3>
+<ul>
+<li>체크가 아닌데 둘 수 있는 수가 하나도 없을 때 (스테일메이트)</li>
+<li>같은 모양이 세 번 나왔을 때</li>
+<li>50수 동안 아무도 말을 잡지 않고 폰도 안 움직였을 때</li>
+<li>남은 말로는 누구도 체크메이트를 만들 수 없을 때 (왕만 남았을 때 등)</li>
+</ul>
+<h3>팁</h3>
+<div class="rl-tip">이름 아래 숫자(+3 같은 것)는 잡은 말 점수 차예요. 폰 1 · 나이트 3 · 비숍 3 · 룩 5 · 퀸 9.</div>
+<div class="rl-tip">처음엔 가운데 폰을 내보내고, 나이트·비숍을 꺼낸 뒤, 캐슬링으로 왕을 구석에 숨기면 무난해요.</div>`;
+Rules.mount({ title: '♟️ 체스 규칙', html: RULES_HTML, buttons: [$('b-rules-home'), $('b-rules-wait'), $('b-rules-game')], autoKey: SAVE });
+
+/* ------------------------------------------------------------------ 시작 */
+(async function boot() {
+  show('s-home');
+  draw();
+  const urlCode = new URLSearchParams(location.search).get('code');
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) {}
+  if (saved && saved.name) { S.name = saved.name; $('name').value = saved.name; }
+  const urlName = (new URLSearchParams(location.search).get('name') || '').trim().slice(0, 8);
+  if (urlName && !$('name').value) { S.name = urlName; $('name').value = urlName; }   // 탕비실 등에서 이름을 넘겨준 경우
+
+  if (saved && saved.code && saved.token && (!urlCode || urlCode === saved.code)) {
+    S.code = saved.code; S.token = saved.token;
+    try { adopt(await api('state')); poll(); return; } catch (e) { forget(); }
+  }
+  if (new URLSearchParams(location.search).get('bot') === '1') {   // 탕비실 '혼자 하기' — 바로 AI 방을 만든다
+    history.replaceState(null, '', location.pathname);
+    render();
+    createRoom(true);
+    return;
+  }
+  if (urlCode && /^\d{4}$/.test(urlCode)) {
+    $('code').value = urlCode;
+    $('sub').textContent = '초대받은 방 ' + urlCode + ' · 이름을 넣고 들어가요';
+  }
+  render();
+})();
+</script>
+</body>
+</html>

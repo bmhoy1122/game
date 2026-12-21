@@ -10,6 +10,7 @@
 | `couple-balance/` | 이심전심 — 둘이 동시에 고르고 같이 공개, 일치율 | `/api/balance` |
 | `couple-baseball/` | 숫자야구 — 숨긴 숫자 세 개를 번갈아 맞히기 | `/api/baseball` |
 | `couple-gomoku/` | 오목 — 15×15, 금수(삼삼·사사·장목)를 흑백 따로 고른다 | `/api/gomoku` |
+| `couple-chess/` | 체스 — 표준 규칙, 2.5D 판(힉스필드로 만든 말 그림), AI 상대 | `/api/chess` |
 | `couple-spice/` | 향신료 시장 — 자이푸르 방식 카드 게임 (모아서 비쌀 때 팔기) | `/api/spice` |
 | `couple-tiles/` | 비밀 타일 — 다빈치 코드 방식 숫자 타일 추리 | `/api/tiles` |
 | `couple-expedition/` | 탐험대 — 로스트 시티 방식 카드 게임 (탐험로에 오름차순으로 쌓기) | `/api/expedition` |
@@ -95,6 +96,7 @@ node tools/bingo-smoke.js      # 커플 빙고 규칙
 node tools/balance-smoke.js    # 이심전심 규칙
 node tools/baseball-smoke.js   # 숫자야구 규칙
 node tools/gomoku-smoke.js     # 오목 규칙
+node tools/chess-smoke.js      # 체스 규칙 (perft · 메이트 · 무승부 · 봇)
 node tools/pick-smoke.js       # 선 정하기
 node tools/bot-smoke.js        # 혼자 하기(AI)
 node tools/party-smoke.js      # 여럿이 하는 방(party-kit·팀전) + 빙고·향신료·탐험대·마블

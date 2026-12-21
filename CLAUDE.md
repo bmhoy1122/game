@@ -2,7 +2,7 @@
 
 이 저장소에서 작업할 때 먼저 읽는 문서. 게임 하나가 폴더 하나다.
 
-지금 들어있는 게임은 스물하나 (밤 1 · 커플 9 · 여럿이 11).
+지금 들어있는 게임은 스물둘 (밤 1 · 커플 10 · 여럿이 11).
 
 | 폴더 | 게임 | 서버 |
 |---|---|---|
@@ -12,6 +12,7 @@
 | `couple-balance/` | 이심전심 — 둘이 동시에 고르고 같이 공개 | `/api/balance` |
 | `couple-baseball/` | 숫자야구 — 숨긴 숫자 세 개를 번갈아 맞히기 | `/api/baseball` |
 | `couple-gomoku/` | 오목 — 15×15, 금수(삼삼·사사·장목)를 흑백 따로 고른다, 기본 렌주 | `/api/gomoku` |
+| `couple-chess/` | 체스 — 표준 규칙 한 판, 2.5D 판(말은 힉스필드 스프라이트), AI 상대 | `/api/chess` |
 | `couple-spice/` | 향신료 시장 — 자이푸르 방식 카드 게임 (모아서 비쌀 때 팔기) | `/api/spice` |
 | `couple-tiles/` | 비밀 타일 — 다빈치 코드 방식 숫자 타일 추리 | `/api/tiles` |
 | `couple-expedition/` | 탐험대 — 로스트 시티 방식 카드 게임 (탐험로에 오름차순으로 쌓기) | `/api/expedition` |
@@ -28,7 +29,7 @@
 | `party-holdem/` | 텍사스 홀덤 — 홀카드 2장 + 공용 5장, 사이드팟, 족보 표, 2~8명 | `/api/party-holdem` |
 | `party-blackjack/` | 블랙잭 — 모두가 딜러와 21 겨루기, 히트·스탠드·더블, 2~8명 | `/api/party-blackjack` |
 
-**3장부터 8장까지는 전부 「밤」 게임 이야기다.** 커플 게임 아홉은 9장, 여럿이(2~8명·팀전) 게임 열은 10장(카드 게임 셋은 10-1)에 따로 적었다.
+**3장부터 8장까지는 전부 「밤」 게임 이야기다.** 커플 게임 열은 9장, 여럿이(2~8명·팀전) 게임 열은 10장(카드 게임 셋은 10-1)에 따로 적었다.
 
 ---
 
@@ -89,7 +90,7 @@
 │  ├─ party-smoke.js     여럿이 하는 방(party-kit, 팀전 포함) + 네 게임 테스트
 │  ├─ party-{gomoku,balance,wordbingo}-smoke.js   팀 오목 · 여럿이 이심전심 · 여럿이 단어 빙고
 │  ├─ card-smoke.js      고스톱·맞고 / 섯다 / 홀덤 / 블랙잭 — 족보·점수 단위 검사 + 봇끼리 끝까지(패·칩 보존, 비밀 노출, 사이드팟)
-│  └─ couple-dev.js      커플 게임 아홉 로컬 서버
+│  └─ couple-dev.js      커플 게임 로컬 서버
 ├─ netlify/
 │  ├─ functions/         함수 껍데기만. 파일 하나 = 함수 하나 (커플 게임 하나에 하나씩)
 │  └─ lib/               규칙과 공용 코드 — 9장 참고
@@ -101,6 +102,7 @@
 ├─ couple-balance/       index.html 한 파일
 ├─ couple-baseball/      index.html 한 파일
 ├─ couple-gomoku/        index.html 한 파일
+├─ couple-chess/         index.html + art/pieces.webp
 ├─ couple-{spice,tiles,expedition,backgammon}/   보드게임 넷, 각각 index.html 한 파일
 ├─ couple-common/        picker.js — 선 정하기 화면 · rules.js — 규칙 설명 창
 ├─ party-{bingo,spice,expedition,marble,gomoku,balance,wordbingo}/   여럿이(2~8명) 게임 일곱 — 10장
@@ -124,7 +126,7 @@ node tools/pick-smoke.js            # 선 정하기 미니게임
 node tools/bot-smoke.js             # 혼자 하기(AI 상대)
 node tools/spice-smoke.js           # 향신료 시장 (tiles · expedition · backgammon · wordbingo 도 같은 이름)
                                     # ← 커플 쪽은 전부 npm install 없이 돈다
-node tools/couple-dev.js            # 커플 게임 아홉 로컬 서버 → localhost:8787
+node tools/couple-dev.js            # 커플 게임 로컬 서버 → localhost:8787
 python3 -m http.server 8000         # http://localhost:8000/evening-night/
 ```
 
@@ -348,6 +350,23 @@ GRAV = 0.6          GRAB_HOLD = 20     (Z 꾹 → 안기, 약 0.33초)
   쓰는 동안만 응답에 실림)와 봇 판에 쓰인다. 직접 쓴 주제·커플 주제(가고 싶은 곳 등)는 봇이 여러 주제를 섞어 써서 거의 안 겹친다.
 - 쓰던 단어는 그 폰에 `couple-wordbingo:draft:<코드>:<판>` 으로 임시 저장 — 새로고침해도 남는다.
 - 칸 글자 크기는 판 크기·단어 길이로 줄인다. 입력칸이 16px 보다 작아서 iOS 확대를 막으려고 viewport 에 `maximum-scale=1`.
+
+### 체스 (`couple-chess/`, 2026-12 — 사용자 요청 "힉스필드로 2.5D 체스")
+
+흐름·저장은 오목과 같다(대기 → 선 정하기 → 번갈아 두기, 수는 공용 `room.moves`, 기권은 자기 문서). 선공이 백.
+- **규칙** `netlify/lib/chess-core.mjs`: 판은 64칸(0 = a8, 63 = h1, 백 대문자). 수 = `[from, to, 승급?]`. 상태(판·캐슬링 권리·앙파상 칸·50수)는
+  저장하지 않고 매번 수 목록을 다시 둬서 만든다(`replay`). 캐슬링·앙파상·승급·체크메이트·스테일메이트·세 번 반복·50수·기물 부족까지.
+  `room.san` 은 화면용 기보일 뿐 판정에 안 쓴다. 무승부 제안·시계는 없다. 응답 `legal` = 내 차례일 때만 `[from, to, 승급이면 1]`.
+- **수 생성을 고치면 `node tools/chess-smoke.js` 의 perft 숫자가 맞는지 볼 것** — 알려진 값(처음 판 4수 197281 등)과 하나라도 다르면 규칙이 틀린 것이다.
+- **봇**: 두 수 앞 + 잡는 수만 더 따라가기(quiescence 3), 기물 점수 평가. 한 수 20ms 안팎. 공짜 말·한 수 메이트는 안 놓치고 긴 수읽기는 못 한다.
+  깊이를 3으로 올리면 넷리파이 함수에서 한 수에 1초 가까이 걸린다.
+- **2.5D 화면**: 캔버스 한 장(논리 720×560). 바닥은 원근 투영(`proj`/`unproj`, 소실선 `HORIZON`), 말은 서 있는 그림을 먼 줄부터 겹쳐 그린다.
+  흑이면 판을 돌려 내 말이 늘 아래. **탭은 바닥 칸이 먼저, 말 그림(머리)은 그다음** — 앞줄 말 머리가 뒷칸을 가려서, 그림을 먼저 보면
+  나이트를 f3 로 못 보내고 폰 대신 그 앞 킹이 골라졌다(실제로 그랬다). 갈 수 있는 칸은 말 위에도 옅게 한 번 더 그린다.
+- **말 그림** `couple-chess/art/pieces.webp` — 960×448 = 6칸(킹·퀸·비숍·나이트·룩·폰) × 2줄(백·흑), 칸 160×224, 받침 한가운데 (80,193).
+  힉스필드(nano_banana_3)로 크림색 여섯 개를 마젠타 배경 한 줄로 뽑아 `python3 tools/chess-sheet.py 원본.png` 로 자른다.
+  흑은 따로 뽑지 않고 백을 어둡게 물들인다(모양이 완전히 같다). 그림이 없거나 크기가 다르면 코드로 깎은 말(`carve`, 타원을 쌓는 lathe)로
+  대체된다 — 이 폴백을 지우지 말 것. 힉스필드 결과 주소(`d8j0ntlcm91z4.cloudfront.net`)는 클라우드 환경 허용 목록에 있어야 내려받는다.
 
 ### 보드게임 넷 (향신료 시장 · 비밀 타일 · 탐험대 · 백개먼)
 
