@@ -13,7 +13,7 @@ const PORT = Number(process.env.PORT || 8787);
 const GAMES = {
   bingo: 'bingo-core.mjs', balance: 'balance-core.mjs', baseball: 'baseball-core.mjs', gomoku: 'gomoku-core.mjs',
   spice: 'spice-core.mjs', tiles: 'tiles-core.mjs', expedition: 'expedition-core.mjs', backgammon: 'backgammon-core.mjs',
-  wordbingo: 'wordbingo-core.mjs',
+  wordbingo: 'wordbingo-core.mjs', chess: 'chess-core.mjs',
   'party-bingo': 'party-bingo-core.mjs', 'party-spice': 'party-spice-core.mjs', 'party-expedition': 'party-expedition-core.mjs', 'party-marble': 'party-marble-core.mjs',
   'party-gomoku': 'party-gomoku-core.mjs', 'party-balance': 'party-balance-core.mjs', 'party-wordbingo': 'party-wordbingo-core.mjs',
   'party-gostop': 'party-gostop-core.mjs', 'party-seotda': 'party-seotda-core.mjs', 'party-holdem': 'party-holdem-core.mjs', 'party-blackjack': 'party-blackjack-core.mjs',
