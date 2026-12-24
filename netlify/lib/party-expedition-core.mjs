@@ -56,7 +56,7 @@ export function status(ctx) {
 function view(ctx) {
   const { room, idx } = ctx, s = status(ctx);
   const yourTurn = s.phase === 'play' && s.turn === idx;
-  const hand = room.hands[idx].slice().sort(byOrder);
+  const hand = (room.hands[idx] || []).slice().sort(byOrder);   // 관전(idx -1)이면 빈 손
   return {
     stage: s.phase, turn: s.turn, yourTurn, step: s.phase === 'play' ? s.step : null,
     hand, canLine: yourTurn && s.step === 'play' ? hand.filter((id) => !lineWhy(room.lines[idx][col(id)], id)) : [],

@@ -103,7 +103,7 @@ function view(ctx) {
   return {
     stage: s.phase, size: N, rules: s.rules,
     moves, blackTeam: room.g.black,
-    myColor: colorKey(myColor), turnColor: colorKey(s.turnColor),
+    myColor: idx < 0 ? null : colorKey(myColor), turnColor: colorKey(s.turnColor),
     turn: s.turn, yourTurn, upcoming,
     winTeam: s.winTeam, draw: s.draw, line: s.line || null, reason: s.reason,
     winners: s.winners,

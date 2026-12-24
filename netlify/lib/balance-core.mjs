@@ -61,7 +61,8 @@ function view(ctx) {
     const q = QUESTIONS[room.qs[room.qi]];
     const a = pickOf(me, room.qi), b = pickOf(other, room.qi);
     out.q = q;
-    out.mine = a;
+    out.mine = ctx.watch && b === null ? null : a;      // 관전 화면엔 둘 다 고른 뒤에만
+    out.minePicked = a !== null;
     out.theirsPicked = b !== null;
     // 상대 답은 둘 다 고른 뒤에만 실어 보낸다
     out.reveal = a !== null && b !== null ? { mine: a, theirs: b, match: a === b } : null;
@@ -107,7 +108,7 @@ export function botMove(ctx, rnd = Math.random) {
 }
 
 export const balance = {
-  setup, view, actions, bot: botMove,
+  setup, view, actions, bot: botMove, watch: true,
   finished: (ctx) => ctx.room.qi >= ctx.room.qs.length,
 };
 

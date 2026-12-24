@@ -89,6 +89,7 @@
 │  ├─ wordbingo-smoke.js 단어 빙고 규칙·봇 테스트
 │  ├─ party-smoke.js     여럿이 하는 방(party-kit, 팀전 포함) + 네 게임 테스트
 │  ├─ party-{gomoku,balance,wordbingo}-smoke.js   팀 오목 · 여럿이 이심전심 · 여럿이 단어 빙고
+│  ├─ watch-limit-smoke.js   관전(쓰기 없음·비밀 노출 없음) + 차례 시간 제한(대신 두기) — 여럿이 게임 전부 + 2인용 셋
 │  ├─ card-smoke.js      고스톱·맞고 / 섯다 / 홀덤 / 블랙잭 — 족보·점수 단위 검사 + 봇끼리 끝까지(패·칩 보존, 비밀 노출, 사이드팟)
 │  └─ couple-dev.js      커플 게임 로컬 서버
 ├─ netlify/
@@ -407,6 +408,7 @@ GRAV = 0.6          GRAB_HOLD = 20     (Z 꾹 → 안기, 약 0.33초)
 | `tools/couple-dev.js` | 같은 core 에 메모리 저장소를 끼운 로컬 서버. 게임마다 저장소 따로 |
 | `couple-common/picker.js` | 선 정하기 화면 + `jo()`. 이심전심 빼고 다 `<script src>` 로 같이 쓴다 |
 | `couple-common/rules.js` | 규칙 설명 창. 보드게임 넷과 단어 빙고가 쓴다 |
+| `couple-common/watch.js` | 관전 띠 · 남은 시간 띠 · 홈의 '관전하기'·'차례 시간 제한' — 오목·숫자야구·이심전심이 쓴다 (10-2장) |
 | `couple-common/report.js` | 탕비실 전적 보고 — `?uid=` 기억 + 판이 끝나면 opener 에 `couple-result` 한 번. 커플 아홉·여럿이 일곱 전부 포함 |
 | `tools/*-smoke.js` | 같은 core 를 그대로 불러 규칙만 돌린다 |
 
@@ -553,6 +555,31 @@ GRAV = 0.6          GRAB_HOLD = 20     (Z 꾹 → 안기, 약 0.33초)
   12월만 4장 다름). `.hw` 가 `background-size:1200% 500%` 에 `background-position: (월-1)*100/11 %  (id%4)*25 %` 로 칸을 고르고, 월 숫자(검정 배지)·
   종류(광/띠/피 흰 배지)만 글자로 겹친다. 섯다도 같은 파일(`../party-gostop/art/hwatu.webp`, 짝수 id=0행 광·열끗 / 홀수 id=2행 피 / 뒷면 0 100%).
   그림을 바꾸려면 스프라이트만 교체(이모지 코드는 지웠다). 고스톱은 패를 한 번 누르면 선택, 한 번 더 누르면 낸다.
+
+### 10-2. 관전 · 차례 시간 제한 (2026-12, 탕비실 요청 "사내 게임에 관전 모드 · 시간 제한")
+
+여럿이 게임 전부(party-kit)와 2인용 오목·숫자야구·이심전심(room-kit)에 들어 있다. 테스트는 `node tools/watch-limit-smoke.js`.
+
+- **관전** — action `watch`(코드만, 토큰 없음). **읽기만 한다**: 아무것도 쓰지 않고 봇·시간 초과도 움직이지 않는다(그건 참가자의 폴링이 한다).
+  - party-kit: 자리 없이 `idx = -1`, 응답 `you: -1, watch: true`. 각 게임 view 는 idx 가 -1 이어도 죽지 않아야 하고 **'내 것'만 내보내던 칸은 비어 나간다**
+    (손패 `hand: []`, `mine: null`, `board: null`). 끝나서 공개되는 것(`boards`, `result.reveal`)은 그대로 보인다. 새 게임을 만들면 smoke 의 GAMES 에 추가할 것.
+  - room-kit: 화면을 다시 만들지 않으려고 **0번 자리(방 만든 사람)에서 본 모습**을 주되 `ctx.watch = true` 라 view 가 비밀을 뺀다 — 숫자야구 `mySecret`(끝날 때까지),
+    이심전심 `mine`(둘 다 고른 뒤에만, 대신 `minePicked`), 선 정하기 `mineNow`(대신 `mineIn`), 오목 `forbidden`. kit 가 `watch: true, yourTurn: false` 를 덮어쓴다.
+    **view 가 준비된 게임만** `game.watch = true` 로 연다 — 나머지 2인용(빙고·향신료…)은 400 으로 거절한다(안 그러면 0번 자리의 판·손패가 샌다).
+  - 화면: 홈의 '👀 관전하기'(코드 칸 옆) 또는 `?watch=1&code=1234`. 관전 중엔 그 폰에 아무것도 저장하지 않고(`localStorage` 손대지 않음) 초대·전적 보고도 안 한다.
+    그 방 참가자가 관전 링크를 열면 참가자로 돌아간다(저장된 토큰이 먼저). 시작했거나 꽉 찬 방에 '들어가기'를 누르면 "대신 관전할까요?"를 묻는다.
+    party 는 `party.js` 가 다 한다 — `body.watching` 일 때 `.my-only`(내 손패·내 판 카드)를 숨기고 `P.act` 를 막는다. 게임 페이지는 `P.watch` 로 문구만 바꾼다.
+    2인용은 `couple-common/watch.js`(관전 띠·남은 시간 띠·홈 버튼) + 각 페이지의 `watchPre`(기다림·선 정하기는 안내만) / `watchPost`(글자를 '내·상대' 대신 이름으로).
+    `render()` 는 `Watch.sync → watchPre → renderPlain → watchPost` 순서의 껍데기가 됐다.
+- **차례 시간 제한** — 방 만들 때 `limit`(초) `LIMITS = [0, 15, 30, 60, 90]`, 0 = 없음(기본, 예전 그대로). 홈의 '차례 시간 제한' 또는 `?limit=30`.
+  - **차례제 단계에만** 걸린다(view 의 `turn` 이 자리 번호일 때). 동시에 누르는 단계(준비·판 쓰기·선 정하기·숫자 정하기·이심전심 고르기·'다음 판')는 제한이 없다.
+  - 시간이 지나면 **누구의 요청이든 처리하기 전에** kit 의 `timeUp` 이 그 사람 대신 한 수 둔다: `game.timeout(ctx, rnd)` 가 있으면 그것(섯다·홀덤 = 체크, 안 되면 다이 /
+    블랙잭 = 스탠드 — 돈을 더 걸지 않게), 없으면 `game.bot(ctx, rnd)`(AI 가 두는 수). `rnd = seeded(코드:판:t:기준시각)` 라 둘이 동시에 처리해도 같은 수가 나온다(Blobs 에 트랜잭션이 없어서).
+  - 기준 시각 = `max(room.lastAt, 자리 문서들의 at)` — limit 이 있는 방은 행동마다 kit 가 찍는다. 대신 둔 뒤에도 같은 사람 차례면(마블 굴리기→사기) 1.5초(`AUTO_NEXT`)만 기다린다.
+  - 응답: `limit`, `timeLeft`(남은 ms — 화면이 받은 순간부터 줄인다), `auto {seat, at, n}`(마지막으로 대신 둔 기록 → 화면이 "⏰ 시간 초과" 알림).
+    ⚠️ 이름을 `left` 로 지으면 안 된다 — party-kit 의 'leave' 응답이 `{ left: true }` 라 party.js 가 방을 나간 걸로 본다(실제로 한 번 밟았다).
+  - 자리를 비운 사람이 있어도 판이 끝까지 간다(다른 사람의 폴링이 넘긴다). 모두가 창을 닫으면 멈춘다 — 폴링이 없으면 아무도 처리하지 않는다.
+- ⚠️ `tools/gomoku-smoke.js`('수를 두는 순간 상대가 기권해도…')와 `tools/card-smoke.js`(홀덤 5판 끝까지)는 이 작업 전부터 열 번에 한두 번 떨어진다(main 에서도 같은 비율). 떨어지면 다시 돌려볼 것.
 
 ### 탕비실(신영 메신저) 연결
 

@@ -50,7 +50,7 @@ const shuffled = () => { const a = [...Array(CELLS)].map((_, i) => i + 1); for (
 function build(el) {
   el.innerHTML = `
     <div class="banner" id="bn"></div>
-    <section class="card"><h2 id="bt">내 판</h2><div class="grid" id="grid"></div>
+    <section class="card my-only"><h2 id="bt">내 판</h2><div class="grid" id="grid"></div>
       <div class="row" id="setup-row" style="margin-top:10px"><button type="button" id="b-shuffle">🔀 섞기</button><button type="button" class="primary" id="b-ready">준비 완료</button></div>
     </section>
     <section class="card"><h2>줄 수</h2><div class="mini" id="mini"></div></section>
@@ -78,7 +78,7 @@ function render(st, el, P) {
   });
   if (setup) {
     const waiting = st.players.map((p, i) => ({ p, i })).filter(({ p, i }) => !p.out && !st.readyAll[i]).map(({ p }) => p.name);
-    $('bn').className = 'banner'; $('bn').textContent = st.ready ? '기다리는 중: ' + waiting.join(', ') : '판을 확인하고 준비 완료를 눌러요';
+    $('bn').className = 'banner'; $('bn').textContent = st.watch ? '판을 준비하는 중: ' + waiting.join(', ') : st.ready ? '기다리는 중: ' + waiting.join(', ') : '판을 확인하고 준비 완료를 눌러요';
     $('b-shuffle').onclick = () => { draft = shuffled(); render(st, el, P); };
     $('b-ready').onclick = () => P.act('ready', { board: draft });
   } else {

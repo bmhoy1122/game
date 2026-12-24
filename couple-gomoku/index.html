@@ -199,6 +199,7 @@
 </div>
 <script src="../couple-common/picker.js"></script>
 <script src="../couple-common/report.js"></script>
+<script src="../couple-common/watch.js"></script>
 <script>
 /* =========================================================================
    오목 — 15×15, 먼저 두는 쪽이 흑. 다섯 개를 먼저 이으면 이긴다.
@@ -219,7 +220,7 @@ let drawnKey = null, lastMoves = -1;
 
 /* ------------------------------------------------------------------ 통신 */
 async function api(action, extra) {
-  const body = { action, code: S.code, token: S.token, ...(extra || {}) };
+  const body = Watch.body({ action, code: S.code, token: S.token, ...(extra || {}) });   // 관전 중이면 읽기 전용 watch 요청
   let res;
   try {
     res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -237,6 +238,7 @@ function adopt(data) {
   if (data.code) S.code = data.code;
   if (typeof data.you === 'number') S.you = data.you;
   st = data;
+  if (Watch.on) { S.token = null; S.you = 0; render(); return; }   // 관전 — 저장·초대·전적 보고 없이 그리기만
   tellOpener();                                   // st 가 갱신된 뒤 (bot 여부를 같이 보낸다)
   Report.couple(SAVE.replace('couple-', ''), S, st);   // 판이 끝났으면 탕비실에 전적 보고 (한 번)
   save();
@@ -254,6 +256,7 @@ function save() {
   try { localStorage.setItem(SAVE, JSON.stringify({ code: S.code, token: S.token, name: S.name })); } catch (e) {}
 }
 function forget() {
+  if (Watch.on) { Watch.on = false; S = { code: null, token: null, you: null, name: S.name }; st = null; return; }   // 관전은 저장한 게 없다
   try { localStorage.removeItem(SAVE); } catch (e) {}
   S = { code: null, token: null, you: null, name: S.name };
   st = null;
@@ -275,9 +278,9 @@ function poll() {
   clearTimeout(timer);
   const gap = st && st.phase === 'done' ? POLL_SLOW_MS : POLL_MS;
   timer = setTimeout(async () => {
-    if (S.code && S.token && document.visibilityState === 'visible' && !busy) {
+    if (S.code && (S.token || Watch.on) && document.visibilityState === 'visible' && !busy) {
       const tok = S.token;   // 기다리는 사이 방을 나갔으면 받은 답을 버린다
-      try { const d = await api('state'); if (S.token === tok) adopt(d); } catch (e) {}
+      try { const d = await api('state'); if (S.token === tok && S.code) adopt(d); } catch (e) {}
     }
     poll();
   }, gap);
@@ -457,7 +460,24 @@ function controls() {
   $('b-resign').disabled = !play;
 }
 
+/* 관전(👀) — 코드만으로 구경한다. 화면은 방 만든 사람 자리에서 본 모습이고, 비밀은 서버가 빼고 보낸다 */
+function watchRoom(c) {
+  return act(async () => {
+    const keep = S.name;
+    S = { code: c, token: null, you: 0, name: keep }; Watch.on = true;
+    try { adopt(await api('state')); history.replaceState(null, '', location.pathname + '?watch=1&code=' + c); poll(); }
+    catch (e) { Watch.on = false; S = { code: null, token: null, you: null, name: keep }; st = null; render(); throw e; }
+  });
+}
+const seatName = (i) => (i === S.you ? meName() : youName());
 function render() {
+  Watch.sync(st, seatName);
+  $('b-again').classList.toggle('hide', Watch.on);
+  if (Watch.on && st && watchPre()) return;
+  renderPlain();
+  if (Watch.on && st) watchPost(); else watchReset();
+}
+function renderPlain() {
   if (!st) { show('s-home'); $('sub').textContent = '다섯 개를 먼저 잇는 사람이 이겨요'; return; }
 
   if (st.phase === 'wait') {
@@ -515,6 +535,35 @@ function render() {
   controls();
 }
 
+/* 관전 화면 손보기 — 기다림·선 정하기는 안내만, 판은 그대로 보여주고 글자만 이름으로 바꾼다 */
+function watchPre() {
+  if (st.phase === 'wait' || st.phase === 'pick') {
+    show('none');
+    $('sub').textContent = '방 ' + st.code + ' · 관전';
+    Watch.msg(st.phase === 'wait' ? '<span class="dots">아직 상대를 기다리는 방이에요</span>' : '<span class="dots">누가 먼저 둘지 정하는 중이에요</span>');
+    return true;
+  }
+  Watch.msg(null);
+  try { sessionStorage.setItem(ackKey(), '1'); } catch (e) {}      // 선 정하기 결과 카드는 건너뛴다
+  return false;
+}
+function watchPost() {
+  const colorOf = (i) => ((st.first === i) ? '흑 ●' : '백 ○');
+  if (st.phase === 'play') {
+    const b = $('g-banner');
+    b.className = 'banner you';
+    b.innerHTML = '<span class="dots">' + Watch.esc(jo(seatName(st.turn), '이', '가')) + ' 두는 중 · ' + colorOf(st.turn) + '</span>';
+  } else if (st.phase === 'done') {
+    const draw = st.winner === 'draw', w = draw ? null : seatName(st.winner), l = draw ? null : seatName(1 - st.winner);
+    $('d-box').className = 'result ' + (draw ? 'draw' : 'win');
+    $('d-big').textContent = draw ? '비겼어요!' : '🏆 ' + w + ' 승';
+    $('d-sub').textContent = st.reason === 'resign' ? jo(l, '이', '가') + ' 기권했어요' : st.reason === 'full' ? '판이 꽉 찼어요' : jo(w, '이', '가') + ' 다섯 개를 이었어요';
+  }
+  $('g-ctl').classList.add('hide');
+}
+function watchReset() {}
+Watch.mount({ start: watchRoom, limit: true });
+
 /* ------------------------------------------------------------------ 버튼 */
 $('b-place').onclick = place;
 $('b-resign').onclick = () => {
@@ -523,7 +572,7 @@ $('b-resign').onclick = () => {
 };
 const createRoom = (bot) => act(async () => {
   S.name = $('name').value.trim();
-  adopt(await api('create', { name: S.name, uid: Report.uid, pick: chooser.get(), rules: myRules , bot: !!bot }));
+  adopt(await api('create', { name: S.name, uid: Report.uid, pick: chooser.get(), rules: myRules, limit: Watch.limit(), bot: !!bot }));
   poll();
 });
 $('b-create').onclick = () => createRoom(false);
@@ -533,7 +582,14 @@ $('b-join').onclick = () => act(async () => {
   if (!/^\d{4}$/.test(c)) throw new Error('네 자리 숫자를 넣어주세요');
   S.name = $('name').value.trim();
   S.code = c;
-  adopt(await api('join', { code: c, name: S.name, uid: Report.uid }));
+  let d;
+  try { d = await api('join', { code: c, name: S.name, uid: Report.uid }); }
+  catch (e) {
+    S.code = null;
+    if (/이미 두 명|혼자 하는 방/.test(e.message) && confirm(e.message + '\n대신 관전할까요?')) { busy = false; watchRoom(c); return; }
+    throw e;
+  }
+  adopt(d);
   poll();
 });
 $('b-again').onclick = () => act(async () => { drawnKey = null; adopt(await api('restart', { round: st.round })); });
@@ -553,7 +609,7 @@ $('b-share').onclick = async () => {
 
 /* 방 나가기 — 방은 그대로 두고(12시간 뒤 만료) 이 폰에서만 잊는다 */
 function leave() {
-  if (st && st.phase !== 'wait' && st.phase !== 'done' && !confirm('방에서 나갈까요?\n하던 판은 여기서 끝나요')) return;
+  if (!Watch.on && st && st.phase !== 'wait' && st.phase !== 'done' && !confirm('방에서 나갈까요?\n하던 판은 여기서 끝나요')) return;
   clearTimeout(timer);
   forget(); ghost = null; drawnKey = null; lastMoves = -1;
   history.replaceState(null, '', location.pathname);
@@ -577,6 +633,11 @@ $('b-leave-wait').onclick = leave;
   if (saved && saved.code && saved.token && (!urlCode || urlCode === saved.code)) {
     S.code = saved.code; S.token = saved.token;
     try { adopt(await api('state')); poll(); return; } catch (e) { forget(); }
+  }
+  if (new URLSearchParams(location.search).get('watch') === '1' && /^\d{4}$/.test(urlCode || '')) {   // 관전 링크 — 내가 그 방 참가자면 위에서 이미 참가자로 돌아갔다
+    $('code').value = urlCode; render();
+    await watchRoom(urlCode);
+    return;
   }
   if (new URLSearchParams(location.search).get('bot') === '1') {   // 탕비실 '혼자 하기' — 바로 AI 방을 만든다
     history.replaceState(null, '', location.pathname);

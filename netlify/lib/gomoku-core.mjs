@@ -172,7 +172,7 @@ function view(ctx) {
   const yourTurn = s.phase === 'play' && s.turn === idx;
   // 내 차례면 둘 수 없는 자리를 미리 알려준다 [r, c, 이유]
   const forbidden = [];
-  if (yourTurn) {
+  if (yourTurn && !ctx.watch) {
     const color = myColor === 'black' ? BLACK : WHITE, rule = s.rules[myColor];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const why = forbiddenWhy(s.b, r, c, color, rule);
@@ -273,7 +273,7 @@ export function botMove(ctx, rnd = Math.random) {
 }
 
 export const gomoku = {
-  setup, view, actions, bot: botMove,
+  setup, view, actions, bot: botMove, watch: true,
   options: (body) => ({ pick: pickKind(body.pick), rules: normRules(body.rules) }),
   finished: (ctx) => status(ctx).phase === 'done',
 };

@@ -83,7 +83,7 @@ function build(el) {
   el.innerHTML = `
     <div class="banner" id="bn"></div>
     <section class="card"><div class="pot" id="pot"></div><div class="tbl" id="tbl"></div></section>
-    <section class="card"><h2 id="mh">내 패</h2><div class="mine" id="mine"></div><div class="acts" id="acts"></div><button type="button" class="primary nxt hide" id="nx">다음 판 →</button></section>
+    <section class="card my-only"><h2 id="mh">내 패</h2><div class="mine" id="mine"></div><div class="acts" id="acts"></div><button type="button" class="primary nxt hide" id="nx">다음 판 →</button></section>
     <section class="card"><h2>지난 판</h2><div class="hist" id="hist"></div></section>`;
   built = true;
   document.getElementById('jkb').onclick = () => document.getElementById('jk').classList.toggle('open');
@@ -91,7 +91,7 @@ function build(el) {
 function render(st, el, P) {
   if (!built) build(el);
   const $ = (id) => el.querySelector('#' + id);
-  const me = st.you, res = st.result, my = st.yourTurn, out = st.players[me].out;
+  const me = st.you, res = st.result, my = st.yourTurn, out = !!(st.players[me] && st.players[me].out);
   $('bn').className = 'banner' + (my ? ' me' : '');
   $('bn').innerHTML = res ? (res.redeal ? '구사 재경기 — 판돈은 다음 판으로' : res.byFold ? P.esc(P.name(res.winners[0])) + ' 빼고 모두 다이' : res.winners.map((w) => P.esc(P.name(w))).join(' · ') + ' 승 — ' + P.esc(res.ranks[res.winners[0]].name))
     : my ? '내 차례 — 걸까요?' : st.turn === null ? '정리 중' : '<span class="dots">' + P.esc(P.jo(P.name(st.turn), '이', '가')) + ' 고민 중</span>';
